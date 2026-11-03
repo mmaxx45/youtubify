@@ -159,7 +159,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
         <button class="ytf-icon-button" :title="muted ? 'Unmute' : 'Mute'" :aria-label="muted ? 'Unmute' : 'Mute'" @click="player.toggleMute()">
           <Icon :name="volumeIcon" :size="16" />
         </button>
-        <Slider label="Change volume" :value="muted ? 0 : volume" :max="100" @change="player.setVolume($event)" />
+        <Slider
+          label="Change volume"
+          :value="muted ? 0 : volume"
+          :max="100"
+          @preview="$event !== null && player.setVolume($event)"
+          @change="player.setVolume($event)"
+        />
       </div>
     </div>
   </footer>
