@@ -108,3 +108,6 @@ scripts/CONTRIBUTORS.md
 
 # Claude Code worktrees and local settings
 .claude/
+
+# Output of scripts/profile.mjs
+profile-*.json

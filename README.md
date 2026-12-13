@@ -85,6 +85,14 @@ yarn test         # unit tests (needs Node 22.18 or newer, which runs .ts files 
 For installers on Windows you need Electron's build tools (`npm i -g @electron/build-tools`); on Linux, `fakeroot` and
 `dpkg` (Debian-based) or `rpm`/`rpm-build` (Red Hat-based).
 
+To time every feature (page loads, search, startup, the player), start a throwaway, signed-out test copy and run the
+profiler against it; [scripts/profile.mjs](scripts/profile.mjs) explains the details:
+
+```sh
+YTF_TEST_INSTANCE=1 yarn start -- --user-data-dir=<throwaway profile dir> --remote-debugging-port=9333
+node scripts/profile.mjs before   # one line per scenario, details in profile-before.json
+```
+
 ## Notes
 
 - Youtubify is an unofficial personal project. It is not affiliated with, endorsed by or connected to Spotify or Google.
