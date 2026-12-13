@@ -154,9 +154,10 @@
     throw new Error(`Unknown queue edit ${op}`);
   };
 
-  // Replace YouTube Music's whole play queue with `videoIds` in exactly this order and start at
-  // the top. The UI's "true shuffle" sends a full, uniformly random order here instead of relying
-  // on YTM's own shuffle, which only reshuffles the part of the queue that happens to be loaded.
+  // Play `videoIds` in exactly this order: the first one plays (kept if it already does, together
+  // with the played songs before it), the rest replace everything after it, autoplay is cleared.
+  // The UI's "true shuffle" sends a full, uniformly random order here instead of relying on YTM's
+  // own shuffle, which only reshuffles the part of the queue that happens to be loaded.
   window.__ytfTrueShuffle = async ({ videoIds }) => {
     if (!Array.isArray(videoIds) || !videoIds.length) return 0;
     const store = window.__YTMD_HOOK__?.ytmStore;
@@ -191,21 +192,39 @@
     if (targetId && !alreadyPlayingTarget) {
       document.dispatchEvent(new CustomEvent("yt-navigate", { detail: { endpoint: { watchEndpoint: { videoId: targetId } } } }));
       for (let i = 0; i < 100 && currentVideoId() !== targetId; i++) await new Promise(resolve => setTimeout(resolve, 100));
-      // Let YTM finish building its autoplay queue so it doesn't overwrite ours right after
-      await new Promise(resolve => setTimeout(resolve, 250));
+      // Wait until YTM has loaded its own queue for that song (items + autoplay), else it lands after
+      // ours and appends the song again and refills autoplay; capped at 5s
+      for (let i = 0; i < 50 && !store.getState().queue?.automixItems?.length; i++) await new Promise(resolve => setTimeout(resolve, 100));
     }
 
+    // Index of the playing entry when it's our first song, else -1
+    const playingAt = () => {
+      const all = store.getState().queue?.items ?? [];
+      const at = all.findIndex(item => rendererOf(item)?.selected);
+      return at >= 0 && rendererOf(all[at])?.videoId === targetId ? at : -1;
+    };
+    // UPDATE_ITEMS keeps the entries up to currentIndex and replaces everything after it (see "clear"
+    // above). Keep the playing entry (played songs before it stay as history for "previous") and put
+    // the rest after it; dropping it too would unload the player.
     const applyQueue = () => {
       const q = store.getState().queue;
-      store.dispatch({ type: "UPDATE_ITEMS", payload: { items, nextQueueItemId: q?.nextQueueItemId, shouldAssignIds: true, currentIndex: 0 } });
-      store.dispatch({ type: "REPLACE_AUTOMIX_ITEMS", payload: { nextQueueItemId: q?.nextQueueItemId, shouldAssignIds: false, automixItems: [] } });
-      if (!alreadyPlayingTarget) store.dispatch({ type: "SET_INDEX", payload: 0 });
+      const at = playingAt();
+      const ids = { nextQueueItemId: q?.nextQueueItemId };
+      store.dispatch({ type: "UPDATE_ITEMS", payload: { ...ids, shouldAssignIds: true, items: at >= 0 ? items.slice(1) : items, currentIndex: at } });
+      store.dispatch({ type: "REPLACE_AUTOMIX_ITEMS", payload: { ...ids, shouldAssignIds: false, automixItems: [] } });
+      if (at < 0) store.dispatch({ type: "SET_INDEX", payload: 0 });
+    };
+    const upcomingOk = () => {
+      const q = store.getState().queue;
+      const at = playingAt();
+      return at >= 0 && q.items.length - at === items.length && !q.automixItems?.length;
     };
 
     applyQueue();
-    // The player can load its own autoplay queue a beat later; make sure ours survives
+    // The player can load its own autoplay queue a beat later; make sure ours survives, but only while
+    // our first song still plays (if the user skipped meanwhile, re-applying would jump back)
     await new Promise(resolve => setTimeout(resolve, 600));
-    if (rendererOf(store.getState().queue?.items?.[0])?.videoId !== targetId) applyQueue();
+    if (playingAt() >= 0 && !upcomingOk()) applyQueue();
     return items.length;
   };
 

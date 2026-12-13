@@ -2,53 +2,42 @@
 // engine as the whole queue, instead of YTM's own shuffle, which only reshuffles the part of the
 // queue that happens to be loaded (and never covers long playlists in full).
 
+import { ref } from "vue";
 import type { CollectionPage } from "../ytm/models";
-import { getAllCollectionTracks, playlistIdOf, trueShuffle as applyShuffle } from "../ytm/client";
+import { getAllCollectionTracks, trueShuffle as applyShuffle } from "../ytm/client";
 import { engine, shuffled } from "./player";
+import { fisherYates, shuffleUpcoming } from "./shuffleOrder";
 
-// Full song list of the collection currently playing, when we started it from a playlist/album
-// page: the player bar then shuffles every song instead of only the queue YTM has loaded.
-const fullCollections = new Map<string, string[]>();
+// A shuffle can take seconds on long playlists; both shuffle buttons stay disabled meanwhile so
+// a second click can't start a parallel run that fights over the queue
+export const shuffling = ref(false);
 
-function fisherYates<T>(input: T[]): T[] {
-  const a = [...input];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+// Returns the number of songs queued, 0 when the caller should fall back to YTM's own shuffle, or
+// -1 when there's nothing to do (already shuffling, or no songs left after the current one)
+async function run(build: () => Promise<string[] | null>): Promise<number> {
+  if (shuffling.value) return -1;
+  shuffling.value = true;
+  try {
+    const videoIds = await build();
+    if (!videoIds) return -1;
+    if (!videoIds.length) return 0;
+    const count = await applyShuffle(videoIds);
+    shuffled.value = true;
+    return count;
+  } finally {
+    shuffling.value = false;
   }
-  return a;
-}
-
-function rememberCollection(playlistId: string | undefined, videoIds: string[]) {
-  if (playlistId && videoIds.length) fullCollections.set(playlistId, videoIds);
 }
 
 /** Shuffle a playlist/album: every song, in a fresh random order, starting on a random track. */
-export async function trueShuffleCollection(page: CollectionPage): Promise<number> {
-  const tracks = await getAllCollectionTracks(page.id, page);
-  const videoIds = tracks.map(t => t.videoId).filter(Boolean);
-  if (!videoIds.length) return 0;
-  rememberCollection(playlistIdOf(page) ?? page.playlistId, videoIds);
-  const count = await applyShuffle(fisherYates(videoIds));
-  shuffled.value = true;
-  return count;
-}
+export const trueShuffleCollection = (page: CollectionPage) =>
+  run(async () => fisherYates((await getAllCollectionTracks(page.id, page)).map(t => t.videoId).filter(Boolean)));
 
-/** Shuffle what's playing now: keep the current song first and randomise everything after it. */
-export async function trueShuffleCurrent(): Promise<number> {
-  const state = engine.value;
-  if (!state) return 0;
-  const cached = state.playlistId ? fullCollections.get(state.playlistId) : undefined;
-  const loaded = (state.queue?.items ?? []).map(item => item.videoId).filter(Boolean);
-  const videoIds = cached?.length ? cached : loaded;
-  if (videoIds.length < 2) return 0;
-
-  const currentId = state.videoDetails?.id;
-  const rest = [...videoIds];
-  const at = currentId ? rest.indexOf(currentId) : -1;
-  if (at >= 0) rest.splice(at, 1);
-  const ordered = at >= 0 && currentId ? [currentId, ...fisherYates(rest)] : fisherYates([...videoIds]);
-  const count = await applyShuffle(ordered);
-  shuffled.value = true;
-  return count;
-}
+/** Shuffle what's playing now: keep the current song and randomise the songs after it (played ones stay history). */
+export const trueShuffleCurrent = () =>
+  run(async () => {
+    const queue = engine.value?.queue;
+    if (!queue?.items.length) return [];
+    const ordered = shuffleUpcoming(queue.items.map(item => item.videoId).filter(Boolean), queue.selectedItemIndex, engine.value?.videoDetails?.id);
+    return ordered.length < 2 ? null : ordered;
+  });

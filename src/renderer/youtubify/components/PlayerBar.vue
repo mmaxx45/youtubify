@@ -9,7 +9,7 @@ import { startTrackDrag } from "../state/drag";
 import { trackMenu } from "../menus";
 import { formatTime } from "../format";
 import { isSavedEpisode, playingEpisode, setSavedEpisode, showOf } from "../state/podcasts";
-import { trueShuffleCurrent } from "../state/trueShuffle";
+import { shuffling, trueShuffleCurrent } from "../state/trueShuffle";
 import Cover from "./Cover.vue";
 import Icon from "./Icon.vue";
 import Slider from "./Slider.vue";
@@ -45,7 +45,7 @@ function openByline() {
 }
 const skip = (seconds: number) => player.seek(Math.min(Math.max(0, progress.value + seconds), duration.value || Infinity));
 
-// True shuffle: keep the current song, randomise the rest of the full source queue when we know it
+// True shuffle: keep the current song, randomise the songs after it; YTM's shuffle if there's no queue
 async function onShuffle() {
   try {
     if (!(await trueShuffleCurrent())) player.shuffle();
@@ -107,7 +107,15 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
         <button v-if="playingEpisode" class="ytf-icon-button" title="Skip back 15 seconds" aria-label="Skip back 15 seconds" @click="skip(-15)">
           <Icon name="skip-back-15" :size="16" />
         </button>
-        <button v-else class="ytf-icon-button" :class="{ active: shuffled }" title="Shuffle" aria-label="Shuffle" :disabled="!track" @click="onShuffle">
+        <button
+          v-else
+          class="ytf-icon-button"
+          :class="{ active: shuffled }"
+          title="Shuffle"
+          aria-label="Shuffle"
+          :disabled="!track || shuffling"
+          @click="onShuffle"
+        >
           <Icon name="shuffle" :size="16" />
           <span v-if="shuffled" class="dot" />
         </button>

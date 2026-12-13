@@ -71,7 +71,7 @@ export async function getAllCollectionTracks(id: string, first: { tracks: Track[
   const tracks = [...first.tracks];
   let continuation = first.continuation;
   // Guard against a runaway/duplicated continuation: stop once the list stops growing
-  for (let page = 0; continuation && page < 200 && tracks.length < 20000; page++) {
+  for (let page = 0; continuation && page < 200 && tracks.length < 10000; page++) {
     const more = await getCollectionMore(id, continuation, tracks.length);
     if (!more.tracks.length) break;
     tracks.push(...more.tracks);

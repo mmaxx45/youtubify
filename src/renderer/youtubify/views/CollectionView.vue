@@ -12,7 +12,7 @@ import { pickThumb } from "../ytm/parse";
 import { averageColor } from "../format";
 import { navigate } from "../state/router";
 import { isPlaying, playlistId, shuffle, togglePlay } from "../state/player";
-import { trueShuffleCollection } from "../state/trueShuffle";
+import { shuffling, trueShuffleCollection } from "../state/trueShuffle";
 import Cover from "../components/Cover.vue";
 import Icon from "../components/Icon.vue";
 import Shelf from "../components/Shelf.vue";
@@ -214,7 +214,7 @@ async function onScroll() {
           <button class="ytf-play-button large" :disabled="!page?.play" :aria-label="isCurrent && isPlaying ? 'Pause' : 'Play'" @click="onPlay">
             <Icon :name="isCurrent && isPlaying ? 'pause' : 'play'" :size="24" />
           </button>
-          <button class="ytf-icon-button action" title="Shuffle" aria-label="Shuffle" :disabled="!page?.play" @click="onShuffle">
+          <button class="ytf-icon-button action" title="Shuffle" aria-label="Shuffle" :disabled="!page?.play || shuffling" @click="onShuffle">
             <Icon name="shuffle" :size="32" />
           </button>
           <button
