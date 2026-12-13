@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { Thumb } from "../ytm/models";
 import { pickThumb } from "../ytm/parse";
 import Icon from "./Icon.vue";
@@ -20,7 +20,23 @@ const props = withDefaults(
 const failed = ref(false);
 // Ask for 2x the CSS size so covers stay sharp on HiDPI screens
 const src = computed(() => (props.liked ? "" : pickThumb(props.thumbs, props.size * 2)));
-watch(src, () => (failed.value = false));
+
+// A cover that fails (often Google's image servers answering 429 for a while) shows the placeholder
+// and retries later: ~10s, 30s, 90s, 4.5min, 13.5min, then gives up. The jitter keeps a page full
+// of covers from retrying all at once against a rate-limited server.
+let retries = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+function onError() {
+  failed.value = true;
+  if (retries >= 5) return;
+  retryTimer = setTimeout(() => (failed.value = false), 10_000 * 3 ** retries++ * (1 + Math.random() / 2));
+}
+watch(src, () => {
+  clearTimeout(retryTimer);
+  retries = 0;
+  failed.value = false;
+});
+onBeforeUnmount(() => clearTimeout(retryTimer));
 </script>
 
 <template>
@@ -30,7 +46,7 @@ watch(src, () => (failed.value = false));
     :style="{ width: wide ? undefined : `${size}px`, height: wide ? undefined : `${size}px`, borderRadius: round ? '50%' : `${radius}px` }"
   >
     <img v-if="src && !failed && letterbox" :src="src" alt="" class="backdrop" loading="lazy" draggable="false" />
-    <img v-if="src && !failed" :src="src" alt="" :class="{ contain: letterbox }" loading="lazy" draggable="false" @error="failed = true" />
+    <img v-if="src && !failed" :src="src" alt="" :class="{ contain: letterbox }" loading="lazy" draggable="false" @error="onError" />
     <Icon v-else-if="liked" name="heart" :size="Math.max(16, Math.round(size * 0.38))" />
     <Icon v-else name="note" :size="Math.max(16, Math.round(size * 0.38))" class="placeholder-icon" />
   </div>
