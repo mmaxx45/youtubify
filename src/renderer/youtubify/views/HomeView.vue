@@ -27,8 +27,12 @@ async function load() {
   page.value = null;
   try {
     page.value = await getHome(props.chip);
+    const p = page.value; // the reactive page, so a chip switch meanwhile is noticed below
     const first = tiles.value[0];
     if (first) averageColor(pickThumb(first.thumbs, 64)).then(c => c && (tint.value = c));
+    // The first response only carries a few shelves: show them at once, then pull more behind them
+    // so the page isn't sparse (up to 3 more pages)
+    for (let n = 0; n < 3 && page.value === p && p.shelves.length < 8 && p.continuation; n++) await loadMore();
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   }
@@ -60,17 +64,22 @@ async function hoverTile(c: Card) {
   if (color) tint.value = color;
 }
 
-async function onScroll() {
+function onScroll() {
   const el = scroller.value;
-  if (!el || !page.value?.continuation || loadingMore.value) return;
-  if (el.scrollTop + el.clientHeight < el.scrollHeight - 800) return;
+  if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 800) loadMore();
+}
+
+async function loadMore() {
+  // Hold on to the page: a chip switch meanwhile replaces page.value
+  const p = page.value;
+  if (!p?.continuation || loadingMore.value) return;
   loadingMore.value = true;
   try {
-    const more = await getHomeMore(page.value.continuation, page.value.shelves.length);
-    page.value.shelves.push(...more.shelves);
-    page.value.continuation = more.continuation;
+    const more = await getHomeMore(p.continuation, p.shelves.length);
+    p.shelves.push(...more.shelves);
+    p.continuation = more.continuation;
   } catch {
-    page.value.continuation = undefined;
+    p.continuation = undefined;
   } finally {
     loadingMore.value = false;
   }

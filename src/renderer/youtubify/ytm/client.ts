@@ -23,7 +23,8 @@ import type {
 } from "./models";
 import * as parse from "./parse";
 
-const call = <T = unknown>(endpoint: string, body: Record<string, unknown>) => window.ytf.innertube<T>(endpoint, JSON.parse(JSON.stringify(body)));
+const call = async <T = unknown>(endpoint: string, body: Record<string, unknown>): Promise<T> =>
+  JSON.parse(await window.ytf.innertube(endpoint, JSON.parse(JSON.stringify(body))));
 const browse = (body: Record<string, unknown>) => call("browse", body);
 
 // Search filter params (from ytmusicapi); they restrict results to a single type.
@@ -39,16 +40,9 @@ const searchFilters = {
   profiles: "EgWKAQJYAWoSEAUQCRADEAoQBBAOEBAQFRAR"
 } as const;
 
-export async function getHome(chipParams?: string, minShelves = 8): Promise<HomePage> {
-  const page = parse.parseHome(await browse({ browseId: "FEmusic_home", params: chipParams }));
-  // The first response only carries a few shelves; pull more so the page isn't sparse
-  let n = 1;
-  while (page.continuation && page.shelves.length < minShelves && n < 4) {
-    const next = await getHomeMore(page.continuation, n++);
-    page.shelves.push(...next.shelves);
-    page.continuation = next.continuation;
-  }
-  return page;
+/** The first page of Home (a few shelves); HomeView pulls more with getHomeMore. */
+export async function getHome(chipParams?: string): Promise<HomePage> {
+  return parse.parseHome(await browse({ browseId: "FEmusic_home", params: chipParams }));
 }
 
 export async function getHomeMore(continuation: string, page: number): Promise<{ shelves: Shelf[]; continuation?: string }> {

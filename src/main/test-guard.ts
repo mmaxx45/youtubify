@@ -85,9 +85,9 @@ export function allowedTestRequest(endpoint: string, body: unknown): boolean {
 }
 
 /** Remember playlists created in signed-in test mode: only those may be edited or deleted. */
-export function noteTestResponse(endpoint: string, result: unknown) {
+export function noteTestResponse(endpoint: string, text: string) {
   if (!signedInTest || endpoint !== "playlist/create") return;
-  const id = (result as Body | null)?.playlistId;
+  const id = (JSON.parse(text) as Body | null)?.playlistId;
   if (typeof id !== "string") return;
   createdPlaylists().add(id);
   fs.writeFileSync(createdFile(), JSON.stringify([...createdPlaylists()]));

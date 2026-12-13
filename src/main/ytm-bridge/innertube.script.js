@@ -161,15 +161,13 @@
   window.__ytfTrueShuffle = async ({ videoIds }) => {
     if (!Array.isArray(videoIds) || !videoIds.length) return 0;
     const store = window.__YTMD_HOOK__?.ytmStore;
-    const playerApi = window.__YTMD_HOOK__?.ytmPlayerBar?.playerApi;
     if (!store) throw new Error("YouTube Music's queue isn't available yet");
 
-    // music/get_queue answers in request order; fetch in chunks to stay under its videoId limit
-    const items = [];
-    for (let i = 0; i < videoIds.length; i += 100) {
-      const res = await window.__ytfInnertube("music/get_queue", { videoIds: videoIds.slice(i, i + 100) });
-      for (const data of res.queueDatas ?? []) if (data?.content) items.push(data.content);
-    }
+    // music/get_queue answers in request order; fetch all chunks (its videoId limit) at once
+    const chunks = [];
+    for (let i = 0; i < videoIds.length; i += 100) chunks.push(videoIds.slice(i, i + 100));
+    const answers = await Promise.all(chunks.map(ids => window.__ytfInnertube("music/get_queue", { videoIds: ids })));
+    const items = answers.flatMap(res => (res.queueDatas ?? []).map(data => data?.content).filter(Boolean));
     if (!items.length) throw new Error("Nothing to shuffle");
 
     // Mark the first song as the selected one so the UI's current track/up-next stay in sync
@@ -178,57 +176,24 @@
       if (renderer) renderer.selected = i === 0;
     });
 
-    const targetId = rendererOf(items[0])?.videoId;
-    const currentVideoId = () => {
-      try {
-        return playerApi?.getPlayerResponse?.()?.videoDetails?.videoId ?? "";
-      } catch {
-        return "";
-      }
-    };
-    // Spotify-style: keep the song that's already playing, and only start a new one when the
-    // first song of the shuffled list isn't the current one (or nothing is playing yet)
-    const alreadyPlayingTarget = !!targetId && currentVideoId() === targetId;
-    if (targetId && !alreadyPlayingTarget) {
-      document.dispatchEvent(new CustomEvent("yt-navigate", { detail: { endpoint: { watchEndpoint: { videoId: targetId } } } }));
-      for (let i = 0; i < 100 && currentVideoId() !== targetId; i++) await new Promise(resolve => setTimeout(resolve, 100));
-      // Wait until YTM has loaded its own queue for that song (items + autoplay), else it lands after
-      // ours and appends the song again and refills autoplay; capped at 5s
-      for (let i = 0; i < 50 && !store.getState().queue?.automixItems?.length; i++) await new Promise(resolve => setTimeout(resolve, 100));
-    }
-
-    // Index of the playing entry when it's our first song, else -1
-    const playingAt = () => {
-      const all = store.getState().queue?.items ?? [];
-      const at = all.findIndex(item => rendererOf(item)?.selected);
-      return at >= 0 && rendererOf(all[at])?.videoId === targetId ? at : -1;
-    };
     // UPDATE_ITEMS keeps the entries up to currentIndex and replaces everything after it (see "clear"
-    // above). Keep the playing entry (played songs before it stay as history for "previous") and put
-    // the rest after it; dropping it too would unload the player.
-    const applyQueue = () => {
-      const q = store.getState().queue;
-      const at = playingAt();
-      const ids = { nextQueueItemId: q?.nextQueueItemId };
-      store.dispatch({ type: "UPDATE_ITEMS", payload: { ...ids, shouldAssignIds: true, items: at >= 0 ? items.slice(1) : items, currentIndex: at } });
-      store.dispatch({ type: "REPLACE_AUTOMIX_ITEMS", payload: { ...ids, shouldAssignIds: false, automixItems: [] } });
-      if (at < 0) store.dispatch({ type: "SET_INDEX", payload: 0 });
-    };
-    const upcomingOk = () => {
-      const q = store.getState().queue;
-      const at = playingAt();
-      return at >= 0 && q.items.length - at === items.length && !q.automixItems?.length;
-    };
-
-    applyQueue();
-    // The player can load its own autoplay queue a beat later; make sure ours survives, but only while
-    // our first song still plays (if the user skipped meanwhile, re-applying would jump back)
-    await new Promise(resolve => setTimeout(resolve, 600));
-    if (playingAt() >= 0 && !upcomingOk()) applyQueue();
+    // above). When our first song already plays, keep its entry (played songs before it stay as
+    // history for "previous") and put the rest after it. Otherwise replace the whole queue and
+    // SET_INDEX starts our first song: switching inside the store is fast, and unlike navigating to
+    // the song it doesn't make YTM load (and append) its own queue for it afterwards.
+    const queue = store.getState().queue;
+    const at = (queue?.items ?? []).findIndex(item => rendererOf(item)?.selected);
+    const keep = at >= 0 && rendererOf(queue.items[at])?.videoId === rendererOf(items[0])?.videoId;
+    const ids = { nextQueueItemId: queue?.nextQueueItemId };
+    store.dispatch({ type: "UPDATE_ITEMS", payload: { ...ids, shouldAssignIds: true, items: keep ? items.slice(1) : items, currentIndex: keep ? at : -1 } });
+    store.dispatch({ type: "REPLACE_AUTOMIX_ITEMS", payload: { ...ids, shouldAssignIds: false, automixItems: [] } });
+    if (!keep) store.dispatch({ type: "SET_INDEX", payload: 0 });
     return items.length;
   };
 
-  window.__ytfInnertube = async (endpoint, body) => {
+  // Raw response text: the app's UI parses it itself, which is far cheaper than handing the parsed
+  // (often multi-MB) object through two IPC hops as a structured clone
+  window.__ytfInnertubeText = async (endpoint, body) => {
     const cfg = await ytcfgReady();
     const headers = {
       "Content-Type": "application/json",
@@ -249,6 +214,7 @@
       body: JSON.stringify({ context: cfg.get("INNERTUBE_CONTEXT"), ...body })
     });
     if (!res.ok) throw new Error(`innertube ${endpoint} failed: ${res.status}`);
-    return res.json();
+    return res.text();
   };
+  window.__ytfInnertube = async (endpoint, body) => JSON.parse(await window.__ytfInnertubeText(endpoint, body));
 })();

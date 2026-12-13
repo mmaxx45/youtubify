@@ -125,11 +125,14 @@ export function setupYtmBridge({ getMainWindow, getYtmView, isEnabled, topOffset
     const ytmView = getYtmView();
     if (!ytmView) throw new Error("YouTube Music is not loaded");
     const contents = ytmView.webContents;
-    // Installing is idempotent; doing it per call covers reloads of the YTM view.
-    await contents.executeJavaScript(innertubeScript, true);
-    const result = await contents.executeJavaScript(`window.__ytfInnertube(${JSON.stringify(endpoint)}, ${JSON.stringify(body ?? {})})`, true);
-    noteTestResponse(endpoint, result);
-    return result;
+    // Installing is idempotent; doing it per call covers reloads of the YTM view. One round trip for
+    // both, and the response stays JSON text (the UI parses it) instead of being cloned twice.
+    const text: string = await contents.executeJavaScript(
+      `${innertubeScript};window.__ytfInnertubeText(${JSON.stringify(endpoint)}, ${JSON.stringify(body ?? {})})`,
+      true
+    );
+    noteTestResponse(endpoint, text);
+    return text;
   });
 
   ipcMain.handle("ytf:session", async event => {

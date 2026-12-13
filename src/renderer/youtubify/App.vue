@@ -116,7 +116,7 @@ function onChip(params?: string) {
 
     <main class="main">
       <template v-if="ready">
-        <KeepAlive :max="6">
+        <KeepAlive :max="12">
           <HomeView v-if="route.name === 'home'" :key="`home-${route.chip ?? ''}`" :chip="route.chip" @chip="onChip" />
           <CollectionView v-else-if="route.name === 'collection'" :id="route.id" :key="`col-${route.id}`" />
           <ArtistView v-else-if="route.name === 'artist'" :id="route.id" :key="`artist-${route.id}`" />

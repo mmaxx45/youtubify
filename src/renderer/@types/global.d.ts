@@ -8,7 +8,8 @@ declare global {
     // Youtubify UI bridge to the hidden YouTube Music engine (main window only)
     ytf: {
       getConfig(): Promise<{ youtubifyUi: boolean }>;
-      innertube<T = unknown>(endpoint: string, body: unknown): Promise<T>;
+      // Raw JSON text of the response (parsed by the caller: cheaper than cloning big objects over IPC)
+      innertube(endpoint: string, body: unknown): Promise<string>;
       command(command: string, value?: unknown): void;
       getPlayerState(): Promise<unknown>;
       onPlayerState(callback: (state: unknown) => void): () => void;
