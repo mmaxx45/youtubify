@@ -20,7 +20,7 @@ panel on the right and the player bar at the bottom.
   Collapse it to covers only or drag its edge to resize, just like Spotify.
 - **Home** – mood chips, a quick-access tile grid of what you listened to recently, and rows of mixes, playlists and
   albums that keep loading as you scroll.
-- **Playlist and album pages** – a header tinted with the cover's colour, the big green play button, shuffle, and
+- **Playlist and album pages** – a header tinted with the cover's colour, the big green play button, true shuffle, and
   Spotify's track table that loads the rest of long playlists as you scroll.
 - **Artist pages** – banner, "Popular" songs, albums, singles, videos and related artists, plus artist radio.
 - **Search** – live suggestions while you type, a Top result next to Songs, and rows of artists, albums and playlists.
@@ -29,12 +29,15 @@ panel on the right and the player bar at the bottom.
 - **Show all pages** – every shelf's title and "Show all" open its full page, including an artist's whole discography.
 - **Now Playing panel and queue** – big artwork, "About the artist", what's next, and the full queue to jump around in.
   Remove songs, drag them into a new order or clear the queue, and see what you played recently.
+- **True shuffle** – shuffle on a playlist or album page plays every song in a fresh random order, not just the part
+  YouTube Music has loaded. Shuffle in the player bar keeps the current song playing and reshuffles only what's still
+  to come; songs you already heard stay out.
 - **Edit your playlists** – Spotify's Edit details dialog (name and description), Delete with a confirmation, drag
   songs to reorder them, and drag any song onto a playlist or Liked Songs in Your Library.
 - **Podcasts** – show pages with All Episodes and About, episode pages with clickable timestamps, Follow and
   Your Episodes, and skip back / forward 15 seconds in the player bar while an episode plays.
 - **Account menu and Settings** – your avatar menu with Account, Settings and Log out, and a Spotify-style Settings page.
-- **Player bar** – play/pause, previous/next, seeking, volume, shuffle, repeat, saving the current song and lyrics.
+- **Player bar** – play/pause, previous/next, seeking, volume, true shuffle, repeat, saving the current song and lyrics.
 - **Liked Songs everywhere** – every song row shows Spotify's green check when it's liked and a + to save it.
 - **Right-click menus** – songs: Add to playlist (with "Find a playlist" and New playlist), Remove from this playlist
   (your own playlists), Save to / Remove from your Liked Songs, Add to queue, Go to song radio, Go to artist, Go to album
@@ -76,6 +79,7 @@ yarn install
 yarn start        # run in development
 yarn package      # build the app into ./out
 yarn make         # build installers
+yarn test         # unit tests (needs Node 22.18 or newer, which runs .ts files directly)
 ```
 
 For installers on Windows you need Electron's build tools (`npm i -g @electron/build-tools`); on Linux, `fakeroot` and
