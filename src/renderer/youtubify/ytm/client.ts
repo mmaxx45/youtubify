@@ -66,6 +66,20 @@ export async function getCollectionMore(id: string, continuation: string, offset
   return parse.parseCollectionContinuation(await browse({ continuation }), id, offset);
 }
 
+/** Every song of a playlist/album, following all of its continuation pages (a "true" full list). */
+export async function getAllCollectionTracks(id: string, first: { tracks: Track[]; continuation?: string }): Promise<Track[]> {
+  const tracks = [...first.tracks];
+  let continuation = first.continuation;
+  // Guard against a runaway/duplicated continuation: stop once the list stops growing
+  for (let page = 0; continuation && page < 200 && tracks.length < 20000; page++) {
+    const more = await getCollectionMore(id, continuation, tracks.length);
+    if (!more.tracks.length) break;
+    tracks.push(...more.tracks);
+    continuation = more.continuation;
+  }
+  return tracks;
+}
+
 export async function getArtist(id: string): Promise<ArtistPage> {
   return parse.parseArtist(await browse({ browseId: id }), id);
 }
@@ -274,6 +288,9 @@ export const playlistIdOf = (page: CollectionPage): string | undefined => {
 };
 
 export const command = (name: string, value?: unknown) => window.ytf.command(name, plain(value));
+
+/** Replace the play queue with `videoIds` in this exact order (the engine starts at the top). */
+export const trueShuffle = (videoIds: string[]) => window.ytf.trueShuffle({ videoIds });
 
 /* ---------------------------------------------------------------- podcasts */
 

@@ -175,6 +175,20 @@ export function setupYtmBridge({ getMainWindow, getYtmView, isEnabled, topOffset
     return contents.executeJavaScript(`window.__ytfQueueAdd(${JSON.stringify(arg)})`, true);
   });
 
+  // True shuffle: replace the whole queue with the given videoIds in this exact order and start at
+  // the top (see innertube.script.js). The UI shuffles the full song list itself.
+  ipcMain.handle("ytf:trueShuffle", async (event, target: unknown) => {
+    if (!fromMainWindow(event.sender)) throw new Error("ytf:trueShuffle is only available to the main window");
+    if (signedInTest) throw new Error("trueShuffle is blocked in signed-in test mode");
+    const t = target as { videoIds?: unknown } | null;
+    const videoIds = Array.isArray(t?.videoIds) ? t.videoIds.filter((v): v is string => typeof v === "string" && /^[\w-]+$/.test(v)).slice(0, 10000) : [];
+    if (!videoIds.length) throw new Error("trueShuffle needs videoIds");
+    const contents = getYtmView()?.webContents;
+    if (!contents) throw new Error("YouTube Music is not loaded");
+    await contents.executeJavaScript(innertubeScript, true);
+    return contents.executeJavaScript(`window.__ytfTrueShuffle(${JSON.stringify({ videoIds })})`, true);
+  });
+
   // Spotify's queue editing: remove / move one upcoming song, clear everything after the current
   // one, or look up a queued song's artist/album links ("details")
   const queueEditOps = new Set(["remove", "move", "clear", "details"]);

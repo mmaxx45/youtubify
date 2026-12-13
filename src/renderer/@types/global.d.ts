@@ -16,6 +16,9 @@ declare global {
       // remove/move: false when the queue changed meanwhile; clear: number of songs removed;
       // details: the song's linked byline runs (artists, album) as innertube JSON
       queueEdit(edit: { op: "remove" | "move" | "clear" | "details"; index?: number; to?: number; videoId?: string }): Promise<unknown>;
+      // Replaces the whole play queue with videoIds in this exact order and starts at the top;
+      // resolves to the number of songs queued
+      trueShuffle(target: { videoIds: string[] }): Promise<number>;
       getSession(): Promise<{ loggedIn: boolean; name?: string; handle?: string; avatar?: string; channelId?: string } | null>;
       signIn(): void;
       closeYtmView(): void;

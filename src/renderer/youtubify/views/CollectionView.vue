@@ -12,6 +12,7 @@ import { pickThumb } from "../ytm/parse";
 import { averageColor } from "../format";
 import { navigate } from "../state/router";
 import { isPlaying, playlistId, shuffle, togglePlay } from "../state/player";
+import { trueShuffleCollection } from "../state/trueShuffle";
 import Cover from "../components/Cover.vue";
 import Icon from "../components/Icon.vue";
 import Shelf from "../components/Shelf.vue";
@@ -131,11 +132,18 @@ async function onReorder(from: number, to: number) {
   }
 }
 
-function onShuffle() {
-  if (!page.value?.play) return;
-  play(page.value.play);
-  // YTM shuffles the queue it just loaded
-  setTimeout(shuffle, 800);
+// True shuffle: every song of the playlist, in a fresh random order, starting on a random track
+async function onShuffle() {
+  const p = page.value;
+  if (!p?.play) return;
+  try {
+    if (!(await trueShuffleCollection(p))) toast("Nothing to shuffle");
+  } catch {
+    // Fall back to YouTube Music's own shuffle if we couldn't rebuild the queue
+    play(p.play);
+    setTimeout(shuffle, 800);
+    toast("Couldn't build a full shuffle");
+  }
 }
 
 async function onScroll() {

@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld("ytf", {
   getSession: () => ipcRenderer.invoke("ytf:session"),
   queueAdd: (target: unknown) => ipcRenderer.invoke("ytf:queueAdd", target),
   queueEdit: (edit: unknown) => ipcRenderer.invoke("ytf:queueEdit", edit),
+  trueShuffle: (target: unknown) => ipcRenderer.invoke("ytf:trueShuffle", target),
   signIn: () => ipcRenderer.send("ytf:signIn"),
   closeYtmView: () => ipcRenderer.send("ytf:closeYtmView"),
   signOut: () => ipcRenderer.send("ytf:signOut"),

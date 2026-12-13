@@ -154,6 +154,61 @@
     throw new Error(`Unknown queue edit ${op}`);
   };
 
+  // Replace YouTube Music's whole play queue with `videoIds` in exactly this order and start at
+  // the top. The UI's "true shuffle" sends a full, uniformly random order here instead of relying
+  // on YTM's own shuffle, which only reshuffles the part of the queue that happens to be loaded.
+  window.__ytfTrueShuffle = async ({ videoIds }) => {
+    if (!Array.isArray(videoIds) || !videoIds.length) return 0;
+    const store = window.__YTMD_HOOK__?.ytmStore;
+    const playerApi = window.__YTMD_HOOK__?.ytmPlayerBar?.playerApi;
+    if (!store) throw new Error("YouTube Music's queue isn't available yet");
+
+    // music/get_queue answers in request order; fetch in chunks to stay under its videoId limit
+    const items = [];
+    for (let i = 0; i < videoIds.length; i += 100) {
+      const res = await window.__ytfInnertube("music/get_queue", { videoIds: videoIds.slice(i, i + 100) });
+      for (const data of res.queueDatas ?? []) if (data?.content) items.push(data.content);
+    }
+    if (!items.length) throw new Error("Nothing to shuffle");
+
+    // Mark the first song as the selected one so the UI's current track/up-next stay in sync
+    items.forEach((item, i) => {
+      const renderer = rendererOf(item);
+      if (renderer) renderer.selected = i === 0;
+    });
+
+    const targetId = rendererOf(items[0])?.videoId;
+    const currentVideoId = () => {
+      try {
+        return playerApi?.getPlayerResponse?.()?.videoDetails?.videoId ?? "";
+      } catch {
+        return "";
+      }
+    };
+    // Spotify-style: keep the song that's already playing, and only start a new one when the
+    // first song of the shuffled list isn't the current one (or nothing is playing yet)
+    const alreadyPlayingTarget = !!targetId && currentVideoId() === targetId;
+    if (targetId && !alreadyPlayingTarget) {
+      document.dispatchEvent(new CustomEvent("yt-navigate", { detail: { endpoint: { watchEndpoint: { videoId: targetId } } } }));
+      for (let i = 0; i < 100 && currentVideoId() !== targetId; i++) await new Promise(resolve => setTimeout(resolve, 100));
+      // Let YTM finish building its autoplay queue so it doesn't overwrite ours right after
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+
+    const applyQueue = () => {
+      const q = store.getState().queue;
+      store.dispatch({ type: "UPDATE_ITEMS", payload: { items, nextQueueItemId: q?.nextQueueItemId, shouldAssignIds: true, currentIndex: 0 } });
+      store.dispatch({ type: "REPLACE_AUTOMIX_ITEMS", payload: { nextQueueItemId: q?.nextQueueItemId, shouldAssignIds: false, automixItems: [] } });
+      if (!alreadyPlayingTarget) store.dispatch({ type: "SET_INDEX", payload: 0 });
+    };
+
+    applyQueue();
+    // The player can load its own autoplay queue a beat later; make sure ours survives
+    await new Promise(resolve => setTimeout(resolve, 600));
+    if (rendererOf(store.getState().queue?.items?.[0])?.videoId !== targetId) applyQueue();
+    return items.length;
+  };
+
   window.__ytfInnertube = async (endpoint, body) => {
     const cfg = await ytcfgReady();
     const headers = {
