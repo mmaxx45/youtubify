@@ -10,7 +10,7 @@ jobs:
     strategy:
       matrix:
         os: [
-            { name: 'linux',   image: 'ubuntu-latest' },
+            { name: 'linux',   image: 'ubuntu-24.04' }, # shortcut: rpm 4.20+ on ubuntu-26.04 breaks the rpm maker (cp: cannot stat 'usr/*'); unpin once electron-installer-redhat supports it
             { name: 'windows', image: 'windows-latest' },
             { name: 'macos',   image: 'macos-latest' }
           ]
