@@ -101,7 +101,7 @@ export const vibeInviteLink = computed(() => (vibe.code ? buildInviteLink(vibe.c
 export const vibeOtherNames = computed<string[]>(() => {
   if (vibe.role === "host") return vibe.guests.map(guest => guest.name);
   if (vibe.role === "guest") {
-    const own = truncateName(myName("guest"), "Gast");
+    const own = truncateName(myName("guest"), "Guest");
     let skipped = false;
     return vibe.participants.filter(name => {
       if (!skipped && name === own) {
@@ -189,7 +189,7 @@ function randomToken(bytes: number): string {
 
 function myName(role: VibeRole): string {
   const name = session.value?.name?.trim();
-  return name || (role === "host" ? "Host" : "Gast");
+  return name || (role === "host" ? "Host" : "Guest");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -228,7 +228,7 @@ function startPeerConnectTimer(peer: Peer) {
     if (vibe.role === "host") {
       if (peers.get(peer.id) === peer && !peer.connected) dropHostPeer(peer);
     } else if (vibe.role === "guest" && guestPeer === peer && vibe.phase !== "connected") {
-      endVibeWithMessage("Die Verbindung konnte nicht aufgebaut werden. Möglicherweise blockiert dein Netzwerk direkte Verbindungen (NAT).");
+      endVibeWithMessage("Couldn't connect. Your network may be blocking direct connections (NAT).");
     }
   }, CONNECT_TIMEOUT_MS);
 }
@@ -390,7 +390,7 @@ export function leaveVibe() {
   cleanupConnection(true);
   resetVibeState();
   vibe.error = "";
-  toast(wasHost ? "Vibe beendet" : "Vibe verlassen");
+  toast(wasHost ? "Vibe ended" : "Left the Vibe");
 }
 
 export async function startHostVibe() {
@@ -417,7 +417,7 @@ export async function startHostVibe() {
   const fingerprint = certificate?.getFingerprints().find(item => item.algorithm?.toLowerCase() === "sha-256");
   const token = fingerprint?.value ? fingerprintToken(fingerprint.value) : null;
   if (!certificate || !token) {
-    endVibeWithMessage("Der Vibe konnte nicht gestartet werden.");
+    endVibeWithMessage("Couldn't start the Vibe.");
     return;
   }
   hostCertificate = certificate;
@@ -428,11 +428,11 @@ export async function startHostVibe() {
 export function joinVibe(input: string): boolean {
   const code = parseVibeCode(input);
   if (!code) {
-    vibe.error = "Ungültiger Einladungslink.";
+    vibe.error = "Invalid invite link.";
     return false;
   }
   if (vibe.role !== null) {
-    toast("Du bist bereits in einem Vibe.");
+    toast("You're already in a Vibe.");
     return false;
   }
 
@@ -458,13 +458,13 @@ export function joinVibe(input: string): boolean {
 export function handleVibeInvite(code: string) {
   if (!isValidVibeCode(code)) {
     if (vibe.role === null) {
-      vibe.error = "Ungültiger Einladungslink.";
-      toast("Ungültiger Einladungslink.");
+      vibe.error = "Invalid invite link.";
+      toast("Invalid invite link.");
     }
     return;
   }
   if (vibe.role !== null) {
-    toast("Du bist bereits in einem Vibe.");
+    toast("You're already in a Vibe.");
     return;
   }
   vibe.invite = code;
@@ -474,7 +474,7 @@ export function lockVibeLink() {
   if (vibe.role !== "host" || vibe.linkLocked) return;
   closeSignaling();
   vibe.linkLocked = true;
-  vibe.notice = "Der Einladungslink ist gesperrt. Bestehende Verbindungen bleiben aktiv.";
+  vibe.notice = "The invite link is locked. People already in the Vibe stay connected.";
 }
 
 export function newVibeLink() {
@@ -492,15 +492,15 @@ export function kickGuest(id: string) {
   if (vibe.role !== "host") return;
   const peer = peers.get(id);
   if (!peer) return;
-  const name = truncateName(peer.name, "Gast");
+  const name = truncateName(peer.name, "Guest");
   peers.delete(id);
   closePeerConnection(peer, true, "kicked");
   updateHostParticipants();
   broadcastPeers();
   // The guest still has the invite link, so a new link is needed before anyone else joins
   newVibeLink();
-  vibe.notice = "Link wurde erneuert – teile den neuen Einladungslink.";
-  toast(`${name} wurde aus dem Vibe entfernt.`);
+  vibe.notice = "The link was renewed – share the new invite link.";
+  toast(`${name} was removed from the Vibe.`);
 }
 
 function openSignaling(roomId: string, role: VibeRole) {
@@ -509,7 +509,7 @@ function openSignaling(roomId: string, role: VibeRole) {
   try {
     socket = new WebSocket(`${VIBE_SIGNAL_URL}/${encodeURIComponent(roomId)}?role=${role}`);
   } catch {
-    endVibeWithMessage("Der Vibe-Server ist nicht erreichbar.");
+    endVibeWithMessage("Can't reach the Vibe server.");
     return;
   }
   ws = socket;
@@ -535,13 +535,13 @@ function handleRelayClose(event: CloseEvent) {
   if (vibe.role === "guest") {
     if (vibe.phase === "connected") return;
     if (event.code === 1008) {
-      endVibeWithMessage("Der Vibe ist voll oder nicht mehr verfügbar.");
+      endVibeWithMessage("This Vibe is full or no longer available.");
     } else if (event.code === 1000 && event.reason === "waiting expired") {
-      endVibeWithMessage("Der Einladungslink ist abgelaufen. Der Host ist nicht erreichbar.");
+      endVibeWithMessage("The invite link has expired. The host can't be reached.");
     } else if (event.code === 1000 && event.reason === "host left") {
-      endVibeWithMessage("Der Host hat den Vibe beendet.", false);
+      endVibeWithMessage("The host ended the Vibe.", false);
     } else {
-      endVibeWithMessage("Der Vibe-Server ist nicht erreichbar. Prüfe deine Internetverbindung.");
+      endVibeWithMessage("Can't reach the Vibe server. Check your internet connection.");
     }
     return;
   }
@@ -549,14 +549,14 @@ function handleRelayClose(event: CloseEvent) {
   if (vibe.role !== "host" || vibe.linkLocked) return;
   if (vibe.phase === "waiting") {
     if (event.code === 1008 && event.reason === "host taken") {
-      endVibeWithMessage("Dieser Vibe-Link ist bereits in Benutzung.");
+      endVibeWithMessage("This Vibe link is already in use.");
     } else {
-      endVibeWithMessage("Der Einladungslink ist abgelaufen. Starte einen neuen Vibe.");
+      endVibeWithMessage("The invite link has expired. Start a new Vibe.");
     }
   } else {
     // Existing DataChannels do not need the relay; only new guests do
     vibe.linkLocked = true;
-    vibe.notice = "Der Einladungslink ist nicht mehr aktiv. Erstelle einen neuen Link, um weitere Gäste einzuladen.";
+    vibe.notice = "The invite link is no longer active. Create a new link to invite more people.";
   }
 }
 
@@ -637,7 +637,7 @@ function onRelayMessage(value: Record<string, unknown>) {
     if (type === "host-left" && vibe.phase !== "connected") {
       // While connected, a host may close the relay just to lock the invite link; the existing
       // DataChannel keeps working, so only the closed DataChannel ends the Vibe then.
-      endVibeWithMessage("Der Host hat den Vibe beendet.", false);
+      endVibeWithMessage("The host ended the Vibe.", false);
     }
   }
 }
@@ -725,7 +725,7 @@ function handleGuestSignal(peer: Peer, value: Record<string, unknown>) {
     if (gen === peer.gen && peer.pc) return;
     // Anyone who knows the link can sit in its relay room as "host"; only the real host has this certificate
     if (sdpFingerprintToken(sdp.sdp ?? "") !== expectedFingerprint) {
-      endVibeWithMessage("Der Host konnte nicht bestätigt werden. Bitte den Host um einen neuen Einladungslink.");
+      endVibeWithMessage("Couldn't verify the host. Ask the host for a new invite link.");
       return;
     }
     if (peer.pc) closePeerConnection(peer, false);
@@ -763,7 +763,7 @@ function newPeerConnection(peer: Peer): RTCPeerConnection {
     if (vibe.role === "host") {
       if (peers.get(peer.id) === peer) dropHostPeer(peer);
     } else if (vibe.role === "guest") {
-      endVibeWithMessage("Die Vibe-Verbindung ist fehlgeschlagen. Möglicherweise blockiert dein Netzwerk direkte Verbindungen (NAT).");
+      endVibeWithMessage("The Vibe connection failed. Your network may be blocking direct connections (NAT).");
     }
   };
   return connection;
@@ -818,7 +818,7 @@ function startGuestAnswer(peer: Peer, offer: RTCSessionDescriptionInit) {
     })
     .catch(() => {
       if (peer.pc !== connection) return;
-      if (vibe.role === "guest") endVibeWithMessage("Die Verbindung konnte nicht aufgebaut werden.");
+      if (vibe.role === "guest") endVibeWithMessage("Couldn't connect.");
       else if (peers.get(peer.id) === peer) dropHostPeer(peer);
     });
 }
@@ -832,7 +832,7 @@ function setupPeerDataChannel(peer: Peer, channel: RTCDataChannel) {
       try {
         channel.send(JSON.stringify(hello));
       } catch {
-        endVibeWithMessage("Die Verbindung konnte nicht aufgebaut werden.");
+        endVibeWithMessage("Couldn't connect.");
       }
     }
   };
@@ -846,7 +846,7 @@ function setupPeerDataChannel(peer: Peer, channel: RTCDataChannel) {
     if (vibe.role === "host") {
       if (peers.get(peer.id) === peer) dropHostPeer(peer);
     } else if (vibe.role === "guest") {
-      endVibeWithMessage("Die Vibe-Verbindung wurde unterbrochen.");
+      endVibeWithMessage("The Vibe connection was lost.");
     }
   };
   channel.onerror = () => {
@@ -857,11 +857,11 @@ function setupPeerDataChannel(peer: Peer, channel: RTCDataChannel) {
 function dropHostPeer(peer: Peer, toastMessage?: string) {
   if (peers.get(peer.id) !== peer) return;
   const wasConnected = peer.connected;
-  const name = truncateName(peer.name, "Gast");
+  const name = truncateName(peer.name, "Guest");
   peers.delete(peer.id);
   closePeerConnection(peer, false);
   if (toastMessage) toast(toastMessage);
-  else if (wasConnected) toast(`${name} hat den Vibe verlassen.`);
+  else if (wasConnected) toast(`${name} left the Vibe`);
   updateHostParticipants();
   broadcastPeers();
 }
@@ -869,8 +869,8 @@ function dropHostPeer(peer: Peer, toastMessage?: string) {
 function updateHostParticipants() {
   if (vibe.role !== "host") return;
   const connected = [...peers.values()].filter(peer => peer.connected);
-  vibe.participants = [truncateName(myName("host"), "Host"), ...connected.map(peer => truncateName(peer.name, "Gast"))].slice(0, MAX_PARTICIPANTS);
-  vibe.guests = connected.map(peer => ({ id: peer.id, name: truncateName(peer.name, "Gast") }));
+  vibe.participants = [truncateName(myName("host"), "Host"), ...connected.map(peer => truncateName(peer.name, "Guest"))].slice(0, MAX_PARTICIPANTS);
+  vibe.guests = connected.map(peer => ({ id: peer.id, name: truncateName(peer.name, "Guest") }));
   if (vibe.phase !== "idle") vibe.phase = connected.length ? "connected" : "waiting";
 }
 
@@ -917,12 +917,12 @@ function onPeerHello(peer: Peer, message: HelloMessage) {
   if (!canAcceptGuest(connectedGuests)) {
     peers.delete(peer.id);
     closePeerConnection(peer, true, "full");
-    toast(`${truncateName(message.name, "Gast")} konnte nicht beitreten: Der Vibe ist voll.`);
+    toast(`${truncateName(message.name, "Guest")} couldn't join: the Vibe is full`);
     return;
   }
   clearPeerConnectTimer(peer);
   peer.connected = true;
-  peer.name = truncateName(message.name, "Gast");
+  peer.name = truncateName(message.name, "Guest");
   updateHostParticipants();
 
   const welcome: WelcomeMessage = { t: "welcome", name: myName("host") };
@@ -930,7 +930,7 @@ function onPeerHello(peer: Peer, message: HelloMessage) {
     dropHostPeer(peer);
     return;
   }
-  toast(`${peer.name} ist dem Vibe beigetreten`);
+  toast(`${peer.name} joined the Vibe`);
   if (!hostTimer) startHostSync();
   else sendHostSnapshotToPeer(peer);
   broadcastPeers();
@@ -951,7 +951,7 @@ function onHostMessage(message: HostMessage) {
     vibe.phase = "connected";
     vibe.participants = [truncateName(message.name, "Host")];
     vibe.notice = "";
-    toast("Vibe beigetreten");
+    toast("Joined the Vibe");
     sendPing();
     pingTimer = setInterval(sendPing, PING_MS);
     return;
@@ -974,8 +974,8 @@ function onHostMessage(message: HostMessage) {
     return;
   }
   if (message.t === "bye") {
-    if (message.reason === "full") endVibeWithMessage("Der Vibe ist voll.");
-    else endVibeWithMessage(message.reason === "kicked" ? "Du wurdest aus dem Vibe entfernt." : "Der Host hat den Vibe beendet.", false);
+    if (message.reason === "full") endVibeWithMessage("This Vibe is full.");
+    else endVibeWithMessage(message.reason === "kicked" ? "You were removed from the Vibe." : "The host ended the Vibe.", false);
     return;
   }
   if (vibe.phase === "connected") handleHostState(message);
@@ -994,8 +994,8 @@ const queueSongAt = (index: number, videoId: string) => queueItems.value[index]?
 
 function applyGuestCommand(message: GuestMessage, sender: Peer) {
   if (message.t !== "cmd") return;
-  const senderName = truncateName(sender.name, "Gast");
-  const failed = () => toast(`${senderName}: Die Warteschlange konnte nicht geändert werden.`);
+  const senderName = truncateName(sender.name, "Guest");
+  const failed = () => toast(`${senderName}: Couldn't change the queue`);
   switch (message.cmd) {
     case "playIndex":
       if (queueSongAt(message.index, message.videoId)) playQueueIndex(message.index);
@@ -1013,7 +1013,7 @@ function applyGuestCommand(message: GuestMessage, sender: Peer) {
       const target = message.videoId ? { videoId: message.videoId } : { playlistId: message.playlistId };
       addToQueue(target, message.next)
         .then(added => {
-          if (added) toast(`${senderName} hat ${message.next ? "etwas als Nächstes eingereiht" : "etwas zur Warteschlange hinzugefügt"}`);
+          if (added) toast(`${senderName} ${message.next ? "added something to play next" : "added something to the queue"}`);
         })
         .catch(failed);
       break;
@@ -1050,7 +1050,7 @@ function applyGuestCommand(message: GuestMessage, sender: Peer) {
 function sendGuestCommand(message: GuestCommand) {
   if (vibe.role !== "guest") return;
   if (vibe.phase !== "connected") {
-    toast("Der Vibe verbindet sich noch.");
+    toast("The Vibe is still connecting.");
     return;
   }
   if (message.cmd === "seek") {
@@ -1144,8 +1144,8 @@ function guestNoteSongUnavailable(videoId: string) {
   clearPendingRemoteTimer();
   pendingRemoteTimer = setTimeout(() => {
     if (vibe.role === "guest" && vibe.phase === "connected" && pendingRemote?.videoId === videoId && track.value?.id !== videoId) {
-      vibe.notice = "Dieser Song ist auf deinem Konto nicht verfügbar.";
-      toast("Dieser Song ist auf deinem Konto nicht verfügbar.");
+      vibe.notice = "This song isn't available on your account.";
+      toast("This song isn't available on your account.");
     }
   }, SONG_LOAD_TIMEOUT_MS);
 }
