@@ -11,6 +11,7 @@
     "baseUrl": ".",
     "outDir": "dist",
     "resolveJsonModule": true,
+    "rewriteRelativeImportExtensions": true,
     "paths": {
       "*": [
         "node_modules/*"
