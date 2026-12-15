@@ -61,13 +61,13 @@ const volumeIcon = computed(() => (muted.value || volume.value === 0 ? "volume-o
 const artistName = computed(() => episodeShow.value?.name ?? track.value?.author ?? "");
 const vibeTitle = computed(() => {
   if (!vibeActive.value) return "Vibe";
-  if (vibe.phase === "waiting") return "Vibe – warte auf Gast…";
-  if (vibe.phase === "connecting") return "Vibe – verbinde…";
+  if (vibe.phase === "waiting") return "Vibe – waiting for guests…";
+  if (vibe.phase === "connecting") return "Vibe – connecting…";
   const names = vibeOtherNames.value;
   if (!names.length) return "Vibe";
   const shown = names.slice(0, 2).join(", ");
   const extra = names.length - 2;
-  return `Vibe mit ${shown}${extra > 0 ? ` +${extra}` : ""}`;
+  return `Vibe with ${shown}${extra > 0 ? ` +${extra}` : ""}`;
 });
 const openVibe = () => openDialog(VibeDialog);
 
