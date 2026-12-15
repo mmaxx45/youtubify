@@ -8,7 +8,10 @@
     <style>
       :root {
         color-scheme: dark;
-        font-family: "Figtree", "Segoe UI", system-ui, sans-serif;
+        font-family: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
       }
       body {
         display: flex;
@@ -17,88 +20,153 @@
         min-height: 100vh;
         margin: 0;
         padding: 24px;
-        box-sizing: border-box;
-        background: #000;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(30, 215, 96, 0.08), transparent 42%),
+          #000;
         color: #fff;
       }
       main {
         width: 100%;
-        max-width: 480px;
-        padding: 32px;
-        box-sizing: border-box;
-        border-radius: 8px;
-        background: #121212;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        max-width: 420px;
+        padding: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        background: #181818;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 18px;
+        padding: 5px 10px;
+        border-radius: 9999px;
+        background: rgba(30, 215, 96, 0.12);
+        color: #1ed760;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .badge::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #1ed760;
       }
       h1 {
-        margin: 0 0 12px;
-        font-size: 28px;
+        margin: 0 0 8px;
+        font-size: 26px;
+        font-weight: 800;
         letter-spacing: -0.02em;
+        line-height: 1.15;
       }
-      p {
-        margin: 0 0 24px;
+      .lead {
+        margin: 0 0 22px;
         color: #b3b3b3;
-        line-height: 1.5;
+        font-size: 14px;
+        line-height: 1.55;
       }
       .button {
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 100%;
-        padding: 14px 24px;
+        height: 48px;
+        padding: 0 24px;
         border: 0;
         border-radius: 9999px;
         background: #1ed760;
         color: #000;
         font: inherit;
-        font-size: 16px;
+        font-size: 15px;
         font-weight: 700;
-        text-align: center;
         text-decoration: none;
         cursor: pointer;
+        box-shadow: 0 8px 24px rgba(30, 215, 96, 0.16);
+        transition:
+          transform 0.1s ease,
+          background-color 0.1s ease;
       }
       .button:hover {
         background: #3be477;
+        transform: scale(1.02);
       }
       .button[hidden] {
         display: none;
       }
+      .or {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 20px 0 12px;
+        color: #7c7c7c;
+        font-size: 12px;
+      }
+      .or::before,
+      .or::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.08);
+      }
       .code {
         display: flex;
         gap: 8px;
-        margin-top: 16px;
       }
       .code input {
         flex: 1;
         min-width: 0;
-        padding: 10px 12px;
-        border: 1px solid #333;
-        border-radius: 4px;
-        background: #1f1f1f;
-        color: #fff;
-        font: inherit;
-        font-size: 13px;
+        height: 44px;
+        padding: 0 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        outline: 0;
+        background: #0f0f0f;
+        color: #d9d9d9;
+        font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+        font-size: 11px;
+      }
+      .code input:focus {
+        border-color: #1ed760;
       }
       .code button {
-        padding: 10px 16px;
+        flex: none;
+        height: 44px;
+        padding: 0 18px;
+        border: 0;
         border-radius: 9999px;
         background: #fff;
         color: #000;
         font: inherit;
+        font-size: 14px;
         font-weight: 700;
         cursor: pointer;
+        transition: transform 0.1s ease;
+      }
+      .code button:hover {
+        transform: scale(1.04);
       }
       .status {
-        margin-top: 16px;
-        font-size: 14px;
+        margin: 14px 0 0;
         color: #b3b3b3;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .status:empty {
+        display: none;
       }
     </style>
   </head>
   <body>
     <main>
+      <span class="badge">Vibe</span>
       <h1>Youtubify Vibe</h1>
-      <p id="lead">You've been invited to a Vibe. Open the link in Youtubify to listen together.</p>
+      <p id="lead" class="lead">You've been invited to a Vibe. Open the link in Youtubify to listen together.</p>
       <a id="open" class="button" hidden>Open in Youtubify</a>
-      <div class="code">
+      <div id="or" class="or">or copy the code</div>
+      <div id="codeRow" class="code">
         <input id="code" readonly aria-label="Invite code" />
         <button id="copy" type="button">Copy</button>
       </div>
@@ -115,12 +183,14 @@
         var valid = /^[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,128}\.[A-Za-z0-9_-]{43}$/.test(code);
         var open = document.getElementById("open");
         var input = document.getElementById("code");
+        var codeRow = document.getElementById("codeRow");
+        var or = document.getElementById("or");
         var status = document.getElementById("status");
         var copy = document.getElementById("copy");
         if (!valid) {
           document.getElementById("lead").textContent = "This invite link is incomplete or invalid.";
-          input.hidden = true;
-          copy.hidden = true;
+          codeRow.hidden = true;
+          or.hidden = true;
           status.textContent = "Please open the complete invite link.";
           return;
         }
