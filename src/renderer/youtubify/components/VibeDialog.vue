@@ -39,7 +39,7 @@ async function copyLink() {
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => (copied.value = false), 2000);
   } catch {
-    toast("Link konnte nicht kopiert werden.");
+    toast("Couldn't copy the link");
   }
 }
 
@@ -76,65 +76,59 @@ function onClose() {
       </p>
 
       <template v-if="vibe.role === null">
-        <p v-if="invited" class="status">Du wurdest zu einem Vibe eingeladen.</p>
-        <p class="intro">Hört zusammen Musik. Alle Teilnehmer sehen deinen Kontonamen. Deine IP-Adresse sieht nur der Host.</p>
-        <button class="primary" @click="start">Vibe starten</button>
-        <div class="divider"><span>oder</span></div>
+        <p v-if="invited" class="status">You've been invited to a Vibe.</p>
+        <p class="intro">Listen to music together. Everyone in the Vibe sees your account name. Only the host sees your IP address.</p>
+        <button class="primary" @click="start">Start a Vibe</button>
+        <div class="divider"><span>or</span></div>
         <form class="join" @submit.prevent="submitJoin">
-          <label for="ytf-vibe-link">Link einfügen</label>
+          <label for="ytf-vibe-link">Paste an invite link</label>
           <div class="join-row">
-            <input id="ytf-vibe-link" v-model="joinInput" type="text" placeholder="https://youtubify.dev/vibe#… oder youtubify://vibe/…" spellcheck="false" />
-            <button class="secondary" type="submit" :disabled="!joinInput.trim()">Beitreten</button>
+            <input id="ytf-vibe-link" v-model="joinInput" type="text" placeholder="https://youtubify.dev/vibe#… or youtubify://vibe/…" spellcheck="false" />
+            <button class="secondary" type="submit" :disabled="!joinInput.trim()">Join</button>
           </div>
         </form>
       </template>
 
       <template v-else-if="isHost">
-        <p v-if="vibe.phase === 'waiting'" class="status">Warte auf Gast…</p>
-        <p v-else class="status">Du hostest diesen Vibe – dein Player gibt den Takt vor.</p>
+        <p v-if="vibe.phase === 'waiting'" class="status">Waiting for guests…</p>
+        <p v-else class="status">You're hosting this Vibe – your player sets the pace.</p>
 
-        <label for="ytf-vibe-invite">Einladungslink</label>
+        <label for="ytf-vibe-invite">Invite link</label>
         <div class="join-row">
-          <input id="ytf-vibe-invite" :value="vibe.linkLocked ? 'Link gesperrt' : link" type="text" readonly spellcheck="false" :disabled="vibe.linkLocked" />
-          <button class="secondary" type="button" :disabled="vibe.linkLocked" @click="copyLink">{{ copied ? "Kopiert" : "Link kopieren" }}</button>
+          <input id="ytf-vibe-invite" :value="vibe.linkLocked ? 'Link locked' : link" type="text" readonly spellcheck="false" :disabled="vibe.linkLocked" />
+          <button class="secondary" type="button" :disabled="vibe.linkLocked" @click="copyLink">{{ copied ? "Copied" : "Copy link" }}</button>
         </div>
 
         <div class="participants">
-          <label>Teilnehmer</label>
+          <label>Participants</label>
           <ul>
             <li v-for="(name, i) in vibe.participants" :key="`${name}-${i}`">
               <span class="ytf-ellipsis">{{ name }}</span>
-              <button
-                v-if="i > 0 && vibe.guests[i - 1]"
-                class="remove"
-                type="button"
-                :aria-label="`${name} entfernen`"
-                @click="kickGuest(vibe.guests[i - 1].id)"
-              >
-                Entfernen
+              <button v-if="i > 0 && vibe.guests[i - 1]" class="remove" type="button" :aria-label="`Remove ${name}`" @click="kickGuest(vibe.guests[i - 1].id)">
+                Remove
               </button>
             </li>
           </ul>
         </div>
 
         <div class="actions">
-          <button v-if="vibe.linkLocked" class="ghost" type="button" @click="newVibeLink">Neuer Link</button>
-          <button v-else class="ghost" type="button" @click="lockVibeLink">Link sperren</button>
-          <button class="danger" type="button" @click="leaveVibe">Vibe beenden</button>
+          <button v-if="vibe.linkLocked" class="ghost" type="button" @click="newVibeLink">New link</button>
+          <button v-else class="ghost" type="button" @click="lockVibeLink">Lock link</button>
+          <button class="danger" type="button" @click="leaveVibe">End Vibe</button>
         </div>
       </template>
 
       <template v-else-if="vibe.phase === 'connecting'">
-        <p class="status">Verbinde mit dem Vibe…</p>
+        <p class="status">Connecting to the Vibe…</p>
         <div class="actions">
-          <button class="ghost" type="button" @click="leaveVibe">Abbrechen</button>
+          <button class="ghost" type="button" @click="leaveVibe">Cancel</button>
         </div>
       </template>
 
       <template v-else>
-        <p class="status">Du folgst dem Host – deine Steuerung geht an den Host.</p>
+        <p class="status">You're following the host – your controls go to the host.</p>
         <div class="participants">
-          <label>Teilnehmer</label>
+          <label>Participants</label>
           <ul>
             <li v-for="(name, i) in vibe.participants" :key="`${name}-${i}`">
               <span class="ytf-ellipsis">{{ name }}</span>
@@ -142,7 +136,7 @@ function onClose() {
           </ul>
         </div>
         <div class="actions">
-          <button class="danger" type="button" @click="leaveVibe">Vibe verlassen</button>
+          <button class="danger" type="button" @click="leaveVibe">Leave Vibe</button>
         </div>
       </template>
     </div>
