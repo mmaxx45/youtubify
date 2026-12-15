@@ -1,0 +1,31 @@
+[Unit]
+Description=Youtubify Vibe signaling relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=youtubify-vibe
+Group=youtubify-vibe
+WorkingDirectory=/opt/youtubify-vibe/packages/vibe-signal
+Environment=HOST=127.0.0.1
+Environment=PORT=8787
+# TURN_SECRET (same as coturn static-auth-secret) and TURN_URLS, readable by root only
+EnvironmentFile=-/etc/youtubify-vibe-signal.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target
