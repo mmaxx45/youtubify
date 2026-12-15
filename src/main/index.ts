@@ -195,6 +195,10 @@ let ytmView: BrowserView = null;
 let tray: Tray = null;
 let trayContextMenu = null;
 
+let pendingVibeInvite: string | null = null;
+let mainWindowLoaded = false;
+let vibeGuest = false;
+
 // These variables tend to be changed often so we store it in memory and write on close (less disk usage)
 let lastUrl = "";
 let lastVideoId = "";
@@ -217,19 +221,37 @@ if (!gotTheLock) {
       mainWindow.focus();
     }
 
-    handleProtocol(commandLine[commandLine.length - 1]);
+    const protocolArg = commandLine.find(arg => arg.toLowerCase().startsWith(`${PROTOCOL_SCHEME}://`));
+    handleProtocol(protocolArg ?? commandLine[commandLine.length - 1]);
   });
+}
+
+// Youtubify's own link scheme. Not ytmd:// so it never takes over links from an installed
+// YouTube Music Desktop App, and test copies never register anything system-wide.
+const PROTOCOL_SCHEME = "youtubify";
+const VIBE_CODE_RE = /^[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,128}\.[A-Za-z0-9_-]{43}$/;
+
+function deliverVibeInvite(code: string) {
+  if (!VIBE_CODE_RE.test(code)) {
+    log.info("Ignoring invalid vibe protocol url");
+    return;
+  }
+  if (mainWindow && mainWindowLoaded && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    mainWindow.webContents.send("ytf:vibe:invite", code);
+  } else {
+    pendingVibeInvite = code;
+  }
 }
 
 // Protocol handler
 function handleProtocol(url: string) {
-  log.info("Handling protocol url", url);
   const urlPaths = url.split("://")[1];
   if (urlPaths) {
     const paths = urlPaths.split("/");
     if (paths.length > 0) {
       switch (paths[0]) {
         case "play": {
+          log.info("Handling protocol url", url);
           if (paths.length >= 2) {
             const videoId = paths[1];
             const playlistId = paths[2];
@@ -243,15 +265,26 @@ function handleProtocol(url: string) {
               });
             }
           }
+          break;
+        }
+        case "vibe": {
+          // Never log the full url: the code behind the # carries the invite secret
+          log.info("Handling protocol url: vibe invite");
+          if (paths.length >= 2) {
+            let code = paths[1];
+            try {
+              code = decodeURIComponent(code);
+            } catch {
+              // keep raw value; validation below rejects malformed codes
+            }
+            deliverVibeInvite(code.replace(/\/+$/, ""));
+          }
+          break;
         }
       }
     }
   }
 }
-
-// Youtubify's own link scheme. Not ytmd:// so it never takes over links from an installed
-// YouTube Music Desktop App, and test copies never register anything system-wide.
-const PROTOCOL_SCHEME = "youtubify";
 // This will register the protocol in development, this is intentional and should stay this way for development purposes
 if (!isTestCopy && !app.isDefaultProtocolClient(PROTOCOL_SCHEME)) {
   if (process.defaultApp) {
@@ -526,7 +559,7 @@ store.onDidAnyChange(async (newState, oldState) => {
   let companionServerAuthWindowEnabled = memoryStore.get("companionServerAuthWindowEnabled") ?? false;
 
   if (newState.integrations.companionServerEnabled) {
-    companionServer.provide(store, memoryStore, ytmView);
+    companionServer.provide(store, memoryStore, ytmView, sendRemoteControl);
   }
   if (newState.integrations.companionServerEnabled && !oldState.integrations.companionServerEnabled) {
     companionServer.enable();
@@ -606,6 +639,24 @@ function saveState() {
   store.set("state.lastPlaylistId", lastPlaylistId);
 }
 
+function setVibeGuest(guest: boolean) {
+  if (vibeGuest === guest) return;
+  vibeGuest = guest;
+  if (app.isReady()) registerShortcuts();
+}
+
+// Playback controls from the main process (shortcuts, tray, taskbar, companion server). While this
+// app is the guest in a Vibe, those go through the renderer so the host stays in charge.
+function sendRemoteControl(command: string, value?: unknown) {
+  if (vibeGuest && mainWindow && !mainWindow.isDestroyed() && ["playPause", "play", "pause", "next", "previous", "seekTo"].includes(command)) {
+    mainWindow.webContents.send("ytf:vibe:remoteControl", command, value);
+    return;
+  }
+  // The host picks the music; a guest that jumped elsewhere would be pulled back on the next heartbeat
+  if (vibeGuest && (command === "navigate" || command === "playQueueIndex")) return;
+  if (ytmView) ytmView.webContents.send("remoteControl:execute", command, value);
+}
+
 // Automatic background state saving every 5 minutes
 stateSaverInterval = setInterval(
   () => {
@@ -623,9 +674,7 @@ function setupTaskbarFeatures() {
         icon: nativeImage.createFromPath(getControlsIconPath("play-previous-button.png")),
         flags: ["disabled"],
         click() {
-          if (ytmView) {
-            ytmView.webContents.send("remoteControl:execute", "previous");
-          }
+          sendRemoteControl("previous");
         }
       },
       {
@@ -633,9 +682,7 @@ function setupTaskbarFeatures() {
         icon: nativeImage.createFromPath(getControlsIconPath("play-button.png")),
         flags: ["disabled"],
         click() {
-          if (ytmView) {
-            ytmView.webContents.send("remoteControl:execute", "playPause");
-          }
+          sendRemoteControl("playPause");
         }
       },
       {
@@ -643,9 +690,7 @@ function setupTaskbarFeatures() {
         icon: nativeImage.createFromPath(getControlsIconPath("play-next-button.png")),
         flags: ["disabled"],
         click() {
-          if (ytmView) {
-            ytmView.webContents.send("remoteControl:execute", "next");
-          }
+          sendRemoteControl("next");
         }
       }
     ]);
@@ -667,9 +712,7 @@ function setupTaskbarFeatures() {
             icon: nativeImage.createFromPath(getControlsIconPath("play-previous-button.png")),
             flags: taskbarFlags,
             click() {
-              if (ytmView) {
-                ytmView.webContents.send("remoteControl:execute", "previous");
-              }
+              sendRemoteControl("previous");
             }
           },
           {
@@ -679,9 +722,7 @@ function setupTaskbarFeatures() {
               : nativeImage.createFromPath(getControlsIconPath("play-button.png")),
             flags: taskbarFlags,
             click() {
-              if (ytmView) {
-                ytmView.webContents.send("remoteControl:execute", "playPause");
-              }
+              sendRemoteControl("playPause");
             }
           },
           {
@@ -689,9 +730,7 @@ function setupTaskbarFeatures() {
             icon: nativeImage.createFromPath(getControlsIconPath("play-next-button.png")),
             flags: taskbarFlags,
             click() {
-              if (ytmView) {
-                ytmView.webContents.send("remoteControl:execute", "next");
-              }
+              sendRemoteControl("next");
             }
           }
         ]);
@@ -748,9 +787,7 @@ function registerShortcuts() {
     let registered = false;
     try {
       registered = globalShortcut.register(shortcuts.playPause, () => {
-        if (ytmView) {
-          ytmView.webContents.send("remoteControl:execute", "playPause");
-        }
+        sendRemoteControl("playPause");
       });
     } catch {
       /* ignored */
@@ -771,9 +808,7 @@ function registerShortcuts() {
     let registered = false;
     try {
       registered = globalShortcut.register(shortcuts.next, () => {
-        if (ytmView) {
-          ytmView.webContents.send("remoteControl:execute", "next");
-        }
+        sendRemoteControl("next");
       });
     } catch {
       /* empty */
@@ -794,9 +829,7 @@ function registerShortcuts() {
     let registered = false;
     try {
       registered = globalShortcut.register(shortcuts.previous, () => {
-        if (ytmView) {
-          ytmView.webContents.send("remoteControl:execute", "previous");
-        }
+        sendRemoteControl("previous");
       });
     } catch {
       /* empty */
@@ -903,6 +936,24 @@ function registerShortcuts() {
     }
   } else {
     memoryStore.set("shortcutsVolumeDownRegisterFailed", false);
+  }
+
+  // Hardware media keys normally go straight to the hidden YTM view's media session. As a Vibe guest
+  // they must reach the host instead, so take them over while the guest role lasts.
+  if (vibeGuest) {
+    const mediaKeys: [string, string][] = [
+      ["MediaPlayPause", "playPause"],
+      ["MediaNextTrack", "next"],
+      ["MediaPreviousTrack", "previous"]
+    ];
+    for (const [accelerator, command] of mediaKeys) {
+      if (globalShortcut.isRegistered(accelerator)) continue;
+      try {
+        globalShortcut.register(accelerator, () => sendRemoteControl(command));
+      } catch {
+        /* ignored: the key then keeps controlling only the local player */
+      }
+    }
   }
 
   log.info("Registered shortcuts");
@@ -1073,7 +1124,7 @@ const createYTMView = (): void => {
     }
   });
   guardYtmView(ytmView, app.isPackaged ? "persist:ytmview" : "persist:ytmview-dev");
-  companionServer.provide(store, memoryStore, ytmView);
+  companionServer.provide(store, memoryStore, ytmView, sendRemoteControl);
   customCss.provide(store, ytmView);
   spotifyTheme.provide(ytmView);
   ytmBridge?.provide(ytmView);
@@ -1343,6 +1394,13 @@ const createMainWindow = (): void => {
 
   mainWindow.once("closed", () => {
     mainWindow = null;
+    mainWindowLoaded = false;
+    setVibeGuest(false);
+  });
+
+  mainWindow.webContents.on("render-process-gone", () => {
+    mainWindowLoaded = false;
+    setVibeGuest(false);
   });
 
   mainWindow.webContents.setWindowOpenHandler(() => {
@@ -1355,6 +1413,19 @@ const createMainWindow = (): void => {
     if (process.env.NODE_ENV === "development") if (event.url.startsWith("http://localhost")) return;
 
     event.preventDefault();
+  });
+
+  // A vibe link that started the app (or arrived before the window was ready) is delivered now
+  mainWindowLoaded = false;
+  mainWindow.webContents.on("did-finish-load", () => {
+    mainWindowLoaded = true;
+    // A reloaded UI starts outside any Vibe; without this, media controls would stay routed to it
+    setVibeGuest(false);
+    if (pendingVibeInvite && mainWindow && !mainWindow.isDestroyed()) {
+      const code = pendingVibeInvite;
+      pendingVibeInvite = null;
+      mainWindow.webContents.send("ytf:vibe:invite", code);
+    }
   });
 
   mainWindow.on("ready-to-show", () => {
@@ -1576,6 +1647,13 @@ app.on("ready", async () => {
     if (event.sender !== mainWindow.webContents) return;
 
     sendMainWindowStateIpc();
+  });
+
+  // The UI tells main when it is the guest in a Vibe, so main-process media controls route through it
+  ipcMain.on("ytf:vibeRole", (event, role: unknown) => {
+    if (event.sender !== mainWindow?.webContents) return;
+
+    setVibeGuest(role === "guest");
   });
 
   // Handle settings window ipc
@@ -1898,21 +1976,21 @@ app.on("ready", async () => {
       label: "Play/Pause",
       type: "normal",
       click: () => {
-        ytmView.webContents.send("remoteControl:execute", "playPause");
+        sendRemoteControl("playPause");
       }
     },
     {
       label: "Previous",
       type: "normal",
       click: () => {
-        ytmView.webContents.send("remoteControl:execute", "previous");
+        sendRemoteControl("previous");
       }
     },
     {
       label: "Next",
       type: "normal",
       click: () => {
-        ytmView.webContents.send("remoteControl:execute", "next");
+        sendRemoteControl("next");
       }
     },
     {
@@ -1942,6 +2020,10 @@ app.on("ready", async () => {
 
   createMainWindow();
   log.info("Created main window");
+
+  // Cold starts on Windows/Linux: the protocol url is passed on the command line
+  const startupProtocolUrl = process.argv.find(arg => arg.toLowerCase().startsWith(`${PROTOCOL_SCHEME}://`));
+  if (startupProtocolUrl) handleProtocol(startupProtocolUrl);
 
   memoryStore.set("ytmViewLoading", true);
   memoryStore.set("ytmViewLoadingStatus", "Checking for updates...");
@@ -2009,7 +2091,7 @@ app.on("ready", async () => {
 
   // CompanionServer
   if (store.get("integrations").companionServerEnabled) {
-    companionServer.provide(store, memoryStore, ytmView);
+    companionServer.provide(store, memoryStore, ytmView, sendRemoteControl);
     companionServer.enable();
     log.info("Integration enabled: Companion server");
   }

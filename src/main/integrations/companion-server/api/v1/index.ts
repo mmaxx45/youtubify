@@ -4,7 +4,7 @@ import { FastifyPluginCallback, FastifyPluginOptions } from "fastify";
 import { StoreSchema } from "~shared/store/schema";
 import playerStateStore, { PlayerState, RepeatMode } from "../../../../player-state-store";
 import { createAuthToken, getIsTemporaryAuthCodeValidAndRemove, getTemporaryAuthCode, isAuthValid, isAuthValidMiddleware } from "../../api-shared/auth";
-import fastifyRateLimit from "@fastify/rate-limit";
+import rateLimitPlugin from "@fastify/rate-limit";
 import crypto from "crypto";
 import {
   APIV1CommandRequestBody,
@@ -85,6 +85,7 @@ const transformPlayerState = (state: PlayerState) => {
 interface CompanionServerAPIv1Options extends FastifyPluginOptions {
   getStore: () => Conf<StoreSchema>;
   getYtmView: () => BrowserView;
+  sendRemoteControl: (command: string, value?: unknown) => void;
 }
 
 type Playlist = {
@@ -100,27 +101,27 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
     if (ytmView) {
       switch (commandRequest.command) {
         case "playPause": {
-          ytmView.webContents.send("remoteControl:execute", "playPause");
+          options.sendRemoteControl("playPause");
           break;
         }
 
         case "play": {
-          ytmView.webContents.send("remoteControl:execute", "play");
+          options.sendRemoteControl("play");
           break;
         }
 
         case "pause": {
-          ytmView.webContents.send("remoteControl:execute", "pause");
+          options.sendRemoteControl("pause");
           break;
         }
 
         case "volumeUp": {
-          ytmView.webContents.send("remoteControl:execute", "volumeUp");
+          options.sendRemoteControl("volumeUp");
           break;
         }
 
         case "volumeDown": {
-          ytmView.webContents.send("remoteControl:execute", "volumeDown");
+          options.sendRemoteControl("volumeDown");
           break;
         }
 
@@ -131,17 +132,17 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
             throw new InvalidVolumeError(volume);
           }
 
-          ytmView.webContents.send("remoteControl:execute", "setVolume", volume);
+          options.sendRemoteControl("setVolume", volume);
           break;
         }
 
         case "mute": {
-          ytmView.webContents.send("remoteControl:execute", "mute");
+          options.sendRemoteControl("mute");
           break;
         }
 
         case "unmute": {
-          ytmView.webContents.send("remoteControl:execute", "unmute");
+          options.sendRemoteControl("unmute");
           break;
         }
 
@@ -150,7 +151,7 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
           if (isNaN(position) || position < 0 || position > playerStateStore.getState().videoDetails.durationSeconds) {
             throw new InvalidPositionError(position);
           }
-          ytmView.webContents.send("remoteControl:execute", "seekTo", position);
+          options.sendRemoteControl("seekTo", position);
           break;
         }
 
@@ -160,7 +161,7 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
           if (videoId == null && playlistId == null) {
             throw new InvalidChangeVideoRequestError();
           }
-          ytmView.webContents.send("remoteControl:execute", "navigate", {
+          options.sendRemoteControl("navigate", {
             watchEndpoint: {
               videoId: videoId,
               playlistId: playlistId
@@ -170,12 +171,12 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
         }
 
         case "next": {
-          ytmView.webContents.send("remoteControl:execute", "next");
+          options.sendRemoteControl("next");
           break;
         }
 
         case "previous": {
-          ytmView.webContents.send("remoteControl:execute", "previous");
+          options.sendRemoteControl("previous");
           break;
         }
 
@@ -183,15 +184,15 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
           const repeatMode = commandRequest.data;
           switch (repeatMode) {
             case RepeatMode.None: {
-              ytmView.webContents.send("remoteControl:execute", "repeatMode", "NONE");
+              options.sendRemoteControl("repeatMode", "NONE");
               break;
             }
             case RepeatMode.All: {
-              ytmView.webContents.send("remoteControl:execute", "repeatMode", "ALL");
+              options.sendRemoteControl("repeatMode", "ALL");
               break;
             }
             case RepeatMode.One: {
-              ytmView.webContents.send("remoteControl:execute", "repeatMode", "ONE");
+              options.sendRemoteControl("repeatMode", "ONE");
               break;
             }
             default: {
@@ -202,7 +203,7 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
         }
 
         case "shuffle": {
-          ytmView.webContents.send("remoteControl:execute", "shuffle");
+          options.sendRemoteControl("shuffle");
           break;
         }
 
@@ -214,24 +215,24 @@ const CompanionServerAPIv1: FastifyPluginCallback<CompanionServerAPIv1Options> =
             throw new InvalidQueueIndexError(index);
           }
 
-          ytmView.webContents.send("remoteControl:execute", "playQueueIndex", index);
+          options.sendRemoteControl("playQueueIndex", index);
           break;
         }
 
         case "toggleLike": {
-          ytmView.webContents.send("remoteControl:execute", "toggleLike");
+          options.sendRemoteControl("toggleLike");
           break;
         }
 
         case "toggleDislike": {
-          ytmView.webContents.send("remoteControl:execute", "toggleDislike");
+          options.sendRemoteControl("toggleDislike");
           break;
         }
       }
     }
   };
 
-  await fastify.register(fastifyRateLimit, {
+  await fastify.register(rateLimitPlugin, {
     global: true,
     max: 100,
     timeWindow: 1000 * 60

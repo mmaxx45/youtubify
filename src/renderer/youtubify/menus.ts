@@ -34,9 +34,10 @@ const share = (label: string, url: string): MenuItem => ({
   submenu: () => [{ label, icon: "link", action: () => copyLink(url) }]
 });
 
-async function enqueue(target: { videoId?: string; playlistId?: string }, fallback: () => void) {
+// next: straight after the current song, i.e. at the top of Up Next
+async function enqueue(target: { videoId?: string; playlistId?: string }, fallback: () => void, next = false) {
   try {
-    if (await addToQueue(target)) toast("Added to queue");
+    if (await addToQueue(target, next)) toast(next ? "Playing next" : "Added to queue");
     // Nothing playing yet: Spotify just starts it
     else fallback();
   } catch {
@@ -115,6 +116,7 @@ export function trackMenu(track: Track, ctx: TrackMenuContext = {}): MenuEntry[]
       icon: liked ? "check-circle" : "plus-circle",
       action: () => setLiked(track.videoId, !liked)
     },
+    { label: "Play next", icon: "queue", action: () => enqueue({ videoId: track.videoId }, () => play(track.play), true) },
     { label: "Add to queue", icon: "queue", action: () => enqueue({ videoId: track.videoId }, () => play(track.play)) },
     ctx.removeFromQueue ? { label: "Remove from queue", icon: "queue-remove", action: ctx.removeFromQueue } : null,
     "divider",
@@ -184,6 +186,7 @@ export function cardMenu(card: Card): MenuEntry[] {
 
   const playlistId = playlistIdOfCard(card);
   const entries: (MenuEntry | null)[] = [
+    playlistId && card.play ? { label: "Play next", icon: "queue", action: () => enqueue({ playlistId }, () => play(card.play!), true) } : null,
     playlistId && card.play ? { label: "Add to queue", icon: "queue", action: () => enqueue({ playlistId }, () => play(card.play!)) } : null,
     ...(playlistId && card.owned ? ownPlaylistItems({ playlistId, title: card.title, thumbs: card.thumbs, browseId: card.browse?.browseId }) : []),
     // Liked Songs is always in the library and can't be removed; own playlists are deleted instead
@@ -202,6 +205,7 @@ export function cardMenu(card: Card): MenuEntry[] {
 export function collectionMenu(page: CollectionPage, onSavedChange?: (saved: boolean) => void): MenuEntry[] {
   const pid = page.playlistId;
   return tidy([
+    pid && page.play ? { label: "Play next", icon: "queue", action: () => enqueue({ playlistId: pid }, () => play(page.play!), true) } : null,
     pid && page.play ? { label: "Add to queue", icon: "queue", action: () => enqueue({ playlistId: pid }, () => play(page.play!)) } : null,
     pid && page.id !== "VLLM" && !page.editable ? libraryItem(pid, page.saved, onSavedChange) : null,
     ...(pid && page.id !== "VLLM" && page.editable
@@ -239,6 +243,7 @@ export function episodeMenu(episode: Pick<Episode, "videoId" | "play" | "show">)
       icon: saved ? "check-circle" : "plus-circle",
       action: () => setSavedEpisode(videoId, !saved)
     },
+    { label: "Play next", icon: "queue", action: () => enqueue({ videoId }, () => play(episode.play), true) },
     { label: "Add to queue", icon: "queue", action: () => enqueue({ videoId }, () => play(episode.play)) },
     "divider",
     show ? { label: "Go to podcast", icon: "podcast", action: () => navigate({ name: "podcast", id: show }) } : null,

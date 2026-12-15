@@ -24,14 +24,31 @@ import { navigate, route } from "./state/router";
 import { startPlayerSync, track } from "./state/player";
 import { refreshLibrary } from "./state/library";
 import { refreshSession, startSessionSync } from "./state/session";
+import { vibe, startVibeSync } from "./state/vibe";
+import { dialog, openDialog } from "./state/dialog";
+import VibeDialog from "./components/VibeDialog.vue";
 
 const ready = ref(false);
 // The loading screen stays up until its logo outro (YTMViewLoading OUTRO_MS) has played
 const showLoading = ref(true);
 
+watch(
+  () => vibe.invite,
+  invite => {
+    if (invite && !dialog.value) openDialog(VibeDialog);
+  }
+);
+watch(
+  () => vibe.error,
+  error => {
+    if (error && !dialog.value) openDialog(VibeDialog);
+  }
+);
+
 onMounted(async () => {
   startPlayerSync();
   startSessionSync();
+  startVibeSync();
   const memoryStore = window.ytmd.memoryStore;
   // Data comes from the hidden YTM view, so wait until it has loaded
   const markReady = (loading: boolean) => {

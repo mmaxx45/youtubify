@@ -29,8 +29,11 @@ declare global {
       getAppVersion(): Promise<string>;
       quit(): void;
       restart(): void;
+      setVibeRole(role: "host" | "guest" | null): void;
       onYtmVisible(callback: (visible: boolean) => void): void;
       onSessionChanged(callback: () => void): void;
+      onVibeInvite(callback: (code: string) => void): () => void;
+      onVibeRemoteControl(callback: (command: string, value?: unknown) => void): () => void;
     };
     ytmd: {
       // Settings specific

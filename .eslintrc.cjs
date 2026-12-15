@@ -47,6 +47,13 @@ module.exports = {
     {
       "files": ["*.js"],
       "parser": "espree"
+    },
+    {
+      // Injected with executeJavaScript: the file is one expression whose value is the result
+      "files": ["*.script.js"],
+      "rules": {
+        "@typescript-eslint/no-unused-expressions": "off"
+      }
     }
   ]
 }

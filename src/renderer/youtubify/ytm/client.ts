@@ -22,6 +22,14 @@ import type {
   Track
 } from "./models";
 import * as parse from "./parse";
+import { MAX_SHUFFLE_IDS, toPlayTarget, type GuestCommand } from "../state/vibeProtocol";
+
+// While a guest in a Vibe, the Vibe state installs this sink: playback and queue edits are sent to
+// the host (which owns the music) instead of running on the guest's own player.
+export let vibeGuestSink: ((cmd: GuestCommand) => void) | null = null;
+export function setVibeGuestSink(sink: ((cmd: GuestCommand) => void) | null) {
+  vibeGuestSink = sink;
+}
 
 const call = async <T = unknown>(endpoint: string, body: Record<string, unknown>): Promise<T> =>
   JSON.parse(await window.ytf.innertube(endpoint, JSON.parse(JSON.stringify(body))));
@@ -239,6 +247,10 @@ export function getLyrics(videoId: string): Promise<Lyrics> {
  * Returns false when nothing is playing yet; callers then just start playback instead.
  */
 export async function addToQueue(target: { videoId?: string; playlistId?: string }, next = false): Promise<boolean> {
+  if (vibeGuestSink) {
+    vibeGuestSink({ t: "cmd", cmd: "add", videoId: target.videoId, playlistId: target.playlistId, next });
+    return true;
+  }
   return window.ytf.queueAdd({ ...target, next });
 }
 
@@ -267,7 +279,12 @@ export async function getHistory(): Promise<{ tracks: Track[]; signInRequired: b
 // Values from Vue state are reactive Proxies, which Electron IPC cannot clone: send plain copies
 const plain = <T>(value: T): T => (value && typeof value === "object" ? JSON.parse(JSON.stringify(value)) : value);
 
-export const play = (endpoint: PlayEndpoint) => window.ytf.command("navigate", plain(endpoint));
+export const play = (endpoint: PlayEndpoint) => {
+  if (!vibeGuestSink) return window.ytf.command("navigate", plain(endpoint));
+  // Only song/playlist endpoints are forwarded; the host never runs anything else for the guest
+  const target = toPlayTarget(endpoint);
+  if (target) vibeGuestSink({ t: "cmd", cmd: "play", target });
+};
 
 /** Play a track inside its list (playlist/album) so the rest of the list becomes the queue. */
 export function playTrackInList(track: Track, listPlaylistId?: string, index?: number) {
@@ -284,7 +301,12 @@ export const playlistIdOf = (page: CollectionPage): string | undefined => {
 export const command = (name: string, value?: unknown) => window.ytf.command(name, plain(value));
 
 /** Replace the play queue with `videoIds` in this exact order (the engine starts at the top). */
-export const trueShuffle = (videoIds: string[]) => window.ytf.trueShuffle({ videoIds });
+export const trueShuffle = (videoIds: string[]) => {
+  if (!vibeGuestSink) return window.ytf.trueShuffle({ videoIds });
+  const ids = videoIds.slice(0, MAX_SHUFFLE_IDS);
+  vibeGuestSink({ t: "cmd", cmd: "trueShuffle", videoIds: ids });
+  return Promise.resolve(ids.length);
+};
 
 /* ---------------------------------------------------------------- podcasts */
 

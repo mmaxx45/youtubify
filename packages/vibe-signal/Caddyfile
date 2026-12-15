@@ -1,0 +1,19 @@
+# Youtubify Vibe can be opened from a normal link, which then hands off to the app.
+#   https://youtubify.dev/vibe#<roomId>.<secret>
+youtubify.dev {
+	root * /opt/youtubify-vibe/packages/vibe-signal/public
+	handle /vibe {
+		rewrite * /vibe/index.html
+		file_server
+	}
+	handle /vibe/* {
+		rewrite * /vibe/index.html
+		file_server
+	}
+	respond 404
+}
+
+# The signaling relay (WebSocket upgrade is proxied automatically by Caddy)
+signaling.youtubify.dev {
+	reverse_proxy 127.0.0.1:8787
+}
