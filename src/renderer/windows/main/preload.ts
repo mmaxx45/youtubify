@@ -36,6 +36,24 @@ contextBridge.exposeInMainWorld("ytmd", {
   restartApplicationForUpdate: () => ipcRenderer.send("app:restartApplicationForUpdate")
 });
 
+// Vibe deep links can arrive before the UI subscribed: keep the latest one until then
+const vibeInviteListeners = new Set<(code: string) => void>();
+let pendingVibeInvite: string | null = null;
+ipcRenderer.on("ytf:vibe:invite", (_event, code: unknown) => {
+  if (typeof code !== "string") return;
+  if (!vibeInviteListeners.size) {
+    pendingVibeInvite = code;
+    return;
+  }
+  for (const listener of vibeInviteListeners) listener(code);
+});
+
+const vibeRemoteControlListeners = new Set<(command: string, value?: unknown) => void>();
+ipcRenderer.on("ytf:vibe:remoteControl", (_event, command: unknown, value: unknown) => {
+  if (typeof command !== "string") return;
+  for (const listener of vibeRemoteControlListeners) listener(command, value);
+});
+
 // Youtubify UI <-> hidden YouTube Music engine (see main/ytm-bridge)
 contextBridge.exposeInMainWorld("ytf", {
   getConfig: () => ipcRenderer.invoke("ytf:config"),
@@ -53,8 +71,26 @@ contextBridge.exposeInMainWorld("ytf", {
   getAppVersion: () => ipcRenderer.invoke("ytf:appVersion"),
   quit: () => ipcRenderer.send("ytf:app", "quit"),
   restart: () => ipcRenderer.send("ytf:app", "restart"),
+  setVibeRole: (role: "host" | "guest" | null) => ipcRenderer.send("ytf:vibeRole", role),
   onYtmVisible: (callback: (visible: boolean) => void) => ipcRenderer.on("ytf:ytmVisible", (_event, visible: boolean) => callback(visible)),
   onSessionChanged: (callback: () => void) => ipcRenderer.on("ytf:sessionChanged", () => callback()),
+  onVibeInvite: (callback: (code: string) => void) => {
+    vibeInviteListeners.add(callback);
+    if (pendingVibeInvite !== null) {
+      const code = pendingVibeInvite;
+      pendingVibeInvite = null;
+      callback(code);
+    }
+    return () => {
+      vibeInviteListeners.delete(callback);
+    };
+  },
+  onVibeRemoteControl: (callback: (command: string, value?: unknown) => void) => {
+    vibeRemoteControlListeners.add(callback);
+    return () => {
+      vibeRemoteControlListeners.delete(callback);
+    };
+  },
   onPlayerState: (callback: (state: unknown) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, state: unknown) => callback(state);
     ipcRenderer.on("ytf:playerState", listener);
