@@ -10,6 +10,9 @@ import { trackMenu } from "../menus";
 import { formatTime } from "../format";
 import { isSavedEpisode, playingEpisode, setSavedEpisode, showOf } from "../state/podcasts";
 import { shuffling, trueShuffleCurrent } from "../state/trueShuffle";
+import { vibe, vibeActive, vibeOtherNames } from "../state/vibe";
+import { openDialog } from "../state/dialog";
+import VibeDialog from "./VibeDialog.vue";
 import Cover from "./Cover.vue";
 import Icon from "./Icon.vue";
 import Slider from "./Slider.vue";
@@ -56,6 +59,17 @@ async function onShuffle() {
 
 const volumeIcon = computed(() => (muted.value || volume.value === 0 ? "volume-off" : volume.value < 50 ? "volume-low" : "volume-high"));
 const artistName = computed(() => episodeShow.value?.name ?? track.value?.author ?? "");
+const vibeTitle = computed(() => {
+  if (!vibeActive.value) return "Vibe";
+  if (vibe.phase === "waiting") return "Vibe – warte auf Gast…";
+  if (vibe.phase === "connecting") return "Vibe – verbinde…";
+  const names = vibeOtherNames.value;
+  if (!names.length) return "Vibe";
+  const shown = names.slice(0, 2).join(", ");
+  const extra = names.length - 2;
+  return `Vibe mit ${shown}${extra > 0 ? ` +${extra}` : ""}`;
+});
+const openVibe = () => openDialog(VibeDialog);
 
 // Space toggles play/pause unless the user is typing
 function onKey(e: KeyboardEvent) {
@@ -158,6 +172,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
     </div>
 
     <div class="right">
+      <button class="ytf-icon-button vibe-button" :class="{ active: vibeActive }" :title="vibeTitle" aria-label="Vibe" @click="openVibe">
+        <Icon name="vibe" :size="16" />
+        <span v-if="vibeActive" class="vibe-dot" />
+      </button>
       <button class="ytf-icon-button" :class="{ active: lyricsOpen }" title="Lyrics" aria-label="Lyrics" :disabled="!track" @click="toggleLyrics">
         <Icon name="mic" :size="16" />
       </button>
@@ -311,6 +329,21 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 .right > .ytf-icon-button {
   width: 32px;
   height: 32px;
+}
+
+.vibe-button {
+  position: relative;
+}
+
+.vibe-dot {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--essential-bright-accent);
 }
 
 .volume {
