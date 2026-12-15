@@ -1,5 +1,5 @@
 import IIntegration from "../integration";
-import Fastify, { FastifyInstance } from "fastify";
+import Fastify, { FastifyError, FastifyInstance } from "fastify";
 import FastifyIO from "fastify-socket.io/dist/index";
 import CompanionServerAPIv1 from "./api/v1";
 import { MemoryStoreSchema, StoreSchema } from "~shared/store/schema";
@@ -21,6 +21,7 @@ export default class CompanionServer implements IIntegration {
   private store: Conf<StoreSchema>;
   private memoryStore: MemoryStore<MemoryStoreSchema>;
   private ytmView: BrowserView;
+  private sendRemoteControl?: (command: string, value?: unknown) => void;
   private storeListener: () => void | null = null;
 
   private createServer() {
@@ -43,6 +44,13 @@ export default class CompanionServer implements IIntegration {
       getYtmView: () => {
         return this.ytmView;
       },
+      sendRemoteControl: (command: string, value?: unknown) => {
+        if (this.sendRemoteControl) {
+          this.sendRemoteControl(command, value);
+        } else if (this.ytmView) {
+          this.ytmView.webContents.send("remoteControl:execute", command, value);
+        }
+      },
       getStore: () => {
         return this.store;
       },
@@ -50,7 +58,7 @@ export default class CompanionServer implements IIntegration {
         return this.memoryStore;
       }
     });
-    this.fastifyServer.setErrorHandler((error, request, reply) => {
+    this.fastifyServer.setErrorHandler<FastifyError>((error, request, reply) => {
       if (!isDefinedAPIError(error)) {
         if (!error.statusCode || error.statusCode >= 500) {
           log.error(error);
@@ -73,10 +81,16 @@ export default class CompanionServer implements IIntegration {
     });
   }
 
-  public provide(store: Conf<StoreSchema>, memoryStore: MemoryStore<MemoryStoreSchema>, ytmView: BrowserView): void {
+  public provide(
+    store: Conf<StoreSchema>,
+    memoryStore: MemoryStore<MemoryStoreSchema>,
+    ytmView: BrowserView,
+    sendRemoteControl?: (command: string, value?: unknown) => void
+  ): void {
     this.store = store;
     this.memoryStore = memoryStore;
     this.ytmView = ytmView;
+    this.sendRemoteControl = sendRemoteControl;
   }
 
   public async enable() {
