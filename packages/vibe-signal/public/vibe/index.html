@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -96,11 +96,11 @@
   <body>
     <main>
       <h1>Youtubify Vibe</h1>
-      <p id="lead">Du wurdest zu einem Vibe eingeladen. Öffne den Link in Youtubify, um zusammen zu hören.</p>
-      <a id="open" class="button" hidden>In Youtubify öffnen</a>
+      <p id="lead">You've been invited to a Vibe. Open the link in Youtubify to listen together.</p>
+      <a id="open" class="button" hidden>Open in Youtubify</a>
       <div class="code">
-        <input id="code" readonly aria-label="Einladungscode" />
-        <button id="copy" type="button">Kopieren</button>
+        <input id="code" readonly aria-label="Invite code" />
+        <button id="copy" type="button">Copy</button>
       </div>
       <p id="status" class="status" role="status"></p>
     </main>
@@ -118,22 +118,22 @@
         var status = document.getElementById("status");
         var copy = document.getElementById("copy");
         if (!valid) {
-          document.getElementById("lead").textContent = "Dieser Einladungslink ist unvollständig oder ungültig.";
+          document.getElementById("lead").textContent = "This invite link is incomplete or invalid.";
           input.hidden = true;
           copy.hidden = true;
-          status.textContent = "Bitte öffne einen vollständigen Einladungslink.";
+          status.textContent = "Please open the complete invite link.";
           return;
         }
         var deepLink = "youtubify://vibe/" + code;
         input.value = code;
         open.href = deepLink;
         open.hidden = false;
-        status.textContent = "Falls Youtubify nicht automatisch startet, klicke auf den Button.";
+        status.textContent = "If Youtubify doesn't open on its own, click the button.";
         copy.addEventListener("click", function () {
           if (navigator.clipboard) {
             navigator.clipboard.writeText(code).then(
               function () {
-                status.textContent = "Code kopiert. Du kannst ihn in Youtubify unter Vibe einfügen.";
+                status.textContent = "Code copied. Paste it into the Vibe dialog in Youtubify.";
               },
               function () {
                 input.select();
