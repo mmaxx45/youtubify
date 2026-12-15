@@ -4,7 +4,7 @@
 
 import { ref } from "vue";
 import type { CollectionPage } from "../ytm/models";
-import { getAllCollectionTracks, trueShuffle as applyShuffle } from "../ytm/client";
+import { getAllCollectionTracks, trueShuffle as applyShuffle, vibeGuestSink } from "../ytm/client";
 import { engine, shuffled } from "./player";
 import { fisherYates, shuffleUpcoming } from "./shuffleOrder";
 
@@ -36,6 +36,11 @@ export const trueShuffleCollection = (page: CollectionPage) =>
 /** Shuffle what's playing now: keep the current song and randomise the songs after it (played ones stay history). */
 export const trueShuffleCurrent = () =>
   run(async () => {
+    // A Vibe guest only sees part of the host's queue: the host shuffles its own
+    if (vibeGuestSink) {
+      vibeGuestSink({ t: "cmd", cmd: "shuffle" });
+      return null;
+    }
     const queue = engine.value?.queue;
     if (!queue?.items.length) return [];
     const ordered = shuffleUpcoming(queue.items.map(item => item.videoId).filter(Boolean), queue.selectedItemIndex, engine.value?.videoDetails?.id);
