@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Youtubify Vibe</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Figtree", "Segoe UI", system-ui, sans-serif;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #000;
+        color: #fff;
+      }
+      main {
+        width: 100%;
+        max-width: 480px;
+        padding: 32px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        background: #121212;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 0 24px;
+        color: #b3b3b3;
+        line-height: 1.5;
+      }
+      .button {
+        display: block;
+        width: 100%;
+        padding: 14px 24px;
+        border: 0;
+        border-radius: 9999px;
+        background: #1ed760;
+        color: #000;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .button:hover {
+        background: #3be477;
+      }
+      .button[hidden] {
+        display: none;
+      }
+      .code {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .code input {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 12px;
+        border: 1px solid #333;
+        border-radius: 4px;
+        background: #1f1f1f;
+        color: #fff;
+        font: inherit;
+        font-size: 13px;
+      }
+      .code button {
+        padding: 10px 16px;
+        border-radius: 9999px;
+        background: #fff;
+        color: #000;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .status {
+        margin-top: 16px;
+        font-size: 14px;
+        color: #b3b3b3;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Youtubify Vibe</h1>
+      <p id="lead">Du wurdest zu einem Vibe eingeladen. Öffne den Link in Youtubify, um zusammen zu hören.</p>
+      <a id="open" class="button" hidden>In Youtubify öffnen</a>
+      <div class="code">
+        <input id="code" readonly aria-label="Einladungscode" />
+        <button id="copy" type="button">Kopieren</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </main>
+    <script>
+      (function () {
+        var code = location.hash.replace(/^#/, "");
+        try {
+          code = decodeURIComponent(code);
+        } catch {
+          code = "";
+        }
+        var valid = /^[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,128}\.[A-Za-z0-9_-]{43}$/.test(code);
+        var open = document.getElementById("open");
+        var input = document.getElementById("code");
+        var status = document.getElementById("status");
+        var copy = document.getElementById("copy");
+        if (!valid) {
+          document.getElementById("lead").textContent = "Dieser Einladungslink ist unvollständig oder ungültig.";
+          input.hidden = true;
+          copy.hidden = true;
+          status.textContent = "Bitte öffne einen vollständigen Einladungslink.";
+          return;
+        }
+        var deepLink = "youtubify://vibe/" + code;
+        input.value = code;
+        open.href = deepLink;
+        open.hidden = false;
+        status.textContent = "Falls Youtubify nicht automatisch startet, klicke auf den Button.";
+        copy.addEventListener("click", function () {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(code).then(
+              function () {
+                status.textContent = "Code kopiert. Du kannst ihn in Youtubify unter Vibe einfügen.";
+              },
+              function () {
+                input.select();
+              }
+            );
+          } else {
+            input.select();
+          }
+        });
+        setTimeout(function () {
+          window.location.href = deepLink;
+        }, 50);
+      })();
+    </script>
+  </body>
+</html>
