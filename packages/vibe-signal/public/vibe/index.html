@@ -66,6 +66,14 @@
         letter-spacing: -0.02em;
         line-height: 1.15;
       }
+      h2 {
+        margin: 22px 0 10px;
+        color: #b3b3b3;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
       .lead {
         margin: 0 0 22px;
         color: #b3b3b3;
@@ -97,6 +105,17 @@
         background: #3be477;
         transform: scale(1.02);
       }
+      .button.ghost {
+        margin-top: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: transparent;
+        color: #fff;
+        box-shadow: none;
+      }
+      .button.ghost:hover {
+        border-color: #fff;
+        background: transparent;
+      }
       .or {
         display: flex;
         align-items: center;
@@ -116,7 +135,8 @@
         display: flex;
         gap: 8px;
       }
-      .code input {
+      .code input,
+      .field {
         flex: 1;
         min-width: 0;
         height: 44px;
@@ -129,10 +149,17 @@
         font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
         font-size: 11px;
       }
-      .code input:focus {
+      .field {
+        width: 100%;
+        font-family: inherit;
+        font-size: 14px;
+      }
+      .code input:focus,
+      .field:focus {
         border-color: #1ed760;
       }
-      .code button {
+      .code button,
+      .pill {
         flex: none;
         height: 44px;
         padding: 0 18px;
@@ -146,8 +173,28 @@
         cursor: pointer;
         transition: transform 0.1s ease;
       }
-      .code button:hover {
+      .code button:hover,
+      .pill:hover {
         transform: scale(1.04);
+      }
+      .pill.dark {
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: transparent;
+        color: #fff;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .row .pill {
+        flex: 1;
+      }
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 13px;
+        font-weight: 700;
       }
       .status {
         margin: 14px 0 0;
@@ -158,21 +205,313 @@
       .status:empty {
         display: none;
       }
+      .status.error {
+        color: #f3727f;
+      }
+      .song {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding: 6px 0;
+      }
+      .song img,
+      .song .art {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 4px;
+        background: #282828;
+        object-fit: cover;
+      }
+      .song.big img,
+      .song.big .art {
+        width: 56px;
+        height: 56px;
+      }
+      .song div {
+        min-width: 0;
+      }
+      .song strong,
+      .song span {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .song strong {
+        font-size: 14px;
+      }
+      .song span {
+        margin-top: 2px;
+        color: #b3b3b3;
+        font-size: 12px;
+      }
+      .queue {
+        max-height: 320px;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        list-style: none;
+      }
+      .song .actions {
+        display: flex;
+        flex: none;
+        gap: 2px;
+        margin-left: auto;
+      }
+      .song.big .actions {
+        display: none;
+      }
+      .icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #b3b3b3;
+        cursor: pointer;
+      }
+      .icon:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+      }
+      .icon:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      .icon svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        margin-top: 12px;
+      }
+      .controls .icon {
+        width: 40px;
+        height: 40px;
+      }
+      .controls .icon svg {
+        width: 20px;
+        height: 20px;
+      }
+      .controls .play {
+        width: 48px;
+        height: 48px;
+        background: #fff;
+        color: #000;
+      }
+      .controls .play:hover {
+        background: #fff;
+        color: #000;
+        transform: scale(1.06);
+      }
+      .seek {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        color: #b3b3b3;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .seek input {
+        flex: 1;
+        accent-color: #1ed760;
+      }
+      .heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .heading button {
+        margin: 22px 0 10px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #b3b3b3;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .heading button:hover {
+        color: #fff;
+        text-decoration: underline;
+      }
+      .muted {
+        margin: 0;
+        color: #7c7c7c;
+        font-size: 13px;
+      }
     </style>
   </head>
   <body>
     <main>
       <span class="badge">Vibe</span>
       <h1>Youtubify Vibe</h1>
-      <p id="lead" class="lead">You've been invited to a Vibe. Open the link in Youtubify to listen together.</p>
-      <a id="open" class="button" hidden>Open in Youtubify</a>
-      <div id="or" class="or">or copy the code</div>
-      <div id="codeRow" class="code">
-        <input id="code" readonly aria-label="Invite code" />
-        <button id="copy" type="button">Copy</button>
-      </div>
-      <p id="status" class="status" role="status"></p>
+
+      <section id="handoff">
+        <p id="lead" class="lead">You've been invited to a Vibe. Open the link in Youtubify to listen together.</p>
+        <a id="open" class="button" hidden>Open in Youtubify</a>
+        <button id="web" class="button ghost" type="button" hidden>Join from your browser</button>
+        <div id="or" class="or">or copy the code</div>
+        <div id="codeRow" class="code">
+          <input id="code" readonly aria-label="Invite code" />
+          <button id="copy" type="button">Copy</button>
+        </div>
+        <p id="status" class="status" role="status"></p>
+      </section>
+
+      <section id="guest" hidden>
+        <form id="joinForm">
+          <p class="lead">Control the music and the queue, and add songs from YouTube and YouTube Music. The music plays on the host's computer, not here. Everyone in the Vibe sees your name. Only the host sees your IP address.</p>
+          <label for="name">Your name</label>
+          <input id="name" class="field" maxlength="40" autocomplete="nickname" placeholder="Guest" />
+          <div class="row">
+            <button class="pill dark" id="back" type="button">Back</button>
+            <button class="pill" type="submit">Join</button>
+          </div>
+        </form>
+
+        <div id="room" hidden>
+          <h2>Now playing</h2>
+          <div id="now" class="song big"></div>
+          <div class="seek">
+            <span id="elapsed">0:00</span>
+            <input id="position" type="range" min="0" max="0" step="1" value="0" aria-label="Song position" />
+            <span id="total">0:00</span>
+          </div>
+          <div class="controls">
+            <button class="icon" id="shuffle" type="button" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 16 16"><path d="M13.15 1.4 15.6 3.8l-2.45 2.45-.7-.7 1.24-1.25h-.94a2.5 2.5 0 0 0-2.04 1.06L6.6 10.84A3.5 3.5 0 0 1 3.75 12.3H1v-1h2.75a2.5 2.5 0 0 0 2.04-1.06l4.11-5.48A3.5 3.5 0 0 1 12.75 3.3h.94l-1.24-1.2.7-.7ZM1 3.3h2.75c.93 0 1.8.37 2.45 1L5.6 5.1a2.5 2.5 0 0 0-1.85-.8H1v-1Zm9.4 7.4.6-.8a2.5 2.5 0 0 0 1.75.4h.94l-1.24-1.25.7-.7 2.45 2.45-2.45 2.45-.7-.7 1.24-1.25h-.94a3.5 3.5 0 0 1-2.35-.6Z"/></svg></button>
+            <button class="icon" id="previous" type="button" aria-label="Previous" title="Previous"><svg viewBox="0 0 16 16"><path d="M3 2h1.5v5.2L13 2v12L4.5 8.8V14H3V2Z"/></svg></button>
+            <button class="icon play" id="playPause" type="button" aria-label="Play or pause" title="Play/Pause"><svg viewBox="0 0 16 16"><path id="playIcon" d="M4 2.5v11l9-5.5-9-5.5Z"/></svg></button>
+            <button class="icon" id="next" type="button" aria-label="Next" title="Next"><svg viewBox="0 0 16 16"><path d="M13 2h-1.5v5.2L3 2v12l8.5-5.2V14H13V2Z"/></svg></button>
+            <span class="icon" aria-hidden="true"></span>
+          </div>
+          <p id="people" class="muted"></p>
+
+          <form id="addForm">
+            <h2><label for="link">Add a song</label></h2>
+            <input id="link" class="field" type="url" placeholder="https://music.youtube.com/watch?v=…" spellcheck="false" />
+            <div class="row">
+              <button class="pill dark" id="addNext" type="button">Play next</button>
+              <button class="pill" type="submit">Add to queue</button>
+            </div>
+          </form>
+
+          <div class="heading">
+            <h2>Up next</h2>
+            <button id="clear" type="button">Clear</button>
+          </div>
+          <ul id="queue" class="queue"></ul>
+          <div class="row">
+            <button class="pill dark" id="leave" type="button">Leave</button>
+          </div>
+        </div>
+
+        <div id="ended" hidden>
+          <div class="row">
+            <button class="pill" id="again" type="button">Join again</button>
+          </div>
+        </div>
+
+        <p id="guestStatus" class="status" role="status"></p>
+      </section>
     </main>
+
+    <!-- Pure helpers, no DOM access: link.test.mjs runs this block on its own -->
+    <script id="helpers">
+      var VIBE_CODE_RE = /^[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,128}\.[A-Za-z0-9_-]{43}$/;
+      var VIDEO_ID_RE = /^[\w-]{11}$/;
+      var LIST_ID_RE = /^[\w-]{2,200}$/;
+      var YT_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"];
+
+      /** A YouTube / YouTube Music song or playlist link as { videoId } or { playlistId }, else null. */
+      function parseSongLink(input) {
+        var url;
+        try {
+          url = new URL(String(input).trim());
+        } catch (e) {
+          return null;
+        }
+        if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+        var host = url.hostname.toLowerCase();
+        var path = url.pathname;
+        var id = null;
+        if (host === "youtu.be") id = path.split("/")[1];
+        else if (YT_HOSTS.indexOf(host) < 0) return null;
+        else if (path === "/watch") id = url.searchParams.get("v");
+        else if (path.indexOf("/shorts/") === 0) id = path.split("/")[2];
+        else if (path !== "/playlist") return null;
+        // A song link that also names its playlist adds the song the person picked
+        if (id) return VIDEO_ID_RE.test(id) ? { videoId: id } : null;
+        var list = url.searchParams.get("list");
+        return list && LIST_ID_RE.test(list) ? { playlistId: list } : null;
+      }
+
+      /** "3:45" or "1:02:03" as seconds; 0 when it isn't a duration. */
+      function parseDuration(text) {
+        if (typeof text !== "string" || !/^\d{1,3}(:\d{2}){1,2}$/.test(text)) return 0;
+        return text.split(":").reduce(function (total, part) {
+          return total * 60 + Number(part);
+        }, 0);
+      }
+
+      function formatTime(seconds) {
+        var s = Math.max(0, Math.floor(seconds));
+        var h = Math.floor(s / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        var rest = String(s % 60).padStart(2, "0");
+        return h ? h + ":" + String(m).padStart(2, "0") + ":" + rest : m + ":" + rest;
+      }
+
+      function toBase64Url(bytes) {
+        var binary = "";
+        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      /** Same rule as the app (vibeProtocol.ts): the single sha-256 fingerprint of an SDP in link form. */
+      function sdpFingerprintToken(sdp) {
+        var lines = String(sdp)
+          .split(/\r?\n/)
+          .filter(function (line) {
+            return line.indexOf("a=fingerprint:") === 0;
+          });
+        if (!lines.length) return null;
+        var token = null;
+        for (var i = 0; i < lines.length; i++) {
+          var match = /^a=fingerprint:sha-256 (\S+)\s*$/i.exec(lines[i]);
+          var pairs = match ? match[1].split(":") : [];
+          if (pairs.length !== 32 || !pairs.every(function (p) { return /^[0-9A-Fa-f]{2}$/.test(p); })) return null;
+          var next = toBase64Url(pairs.map(function (p) { return parseInt(p, 16); }));
+          if (token !== null && token !== next) return null;
+          token = next;
+        }
+        return token;
+      }
+
+      /** The host is checked, but its texts still only go into textContent and images only from YouTube. */
+      function isThumbUrl(value) {
+        if (typeof value !== "string" || value.length > 1000) return false;
+        try {
+          var url = new URL(value);
+          return url.protocol === "https:" && /(^|\.)(ytimg\.com|ggpht\.com|googleusercontent\.com)$/.test(url.hostname);
+        } catch (e) {
+          return false;
+        }
+      }
+    </script>
+
     <script>
       (function () {
         var code = location.hash.replace(/^#/, "");
@@ -181,17 +520,17 @@
         } catch {
           code = "";
         }
-        var valid = /^[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,128}\.[A-Za-z0-9_-]{43}$/.test(code);
-        var open = document.getElementById("open");
-        var input = document.getElementById("code");
-        var codeRow = document.getElementById("codeRow");
-        var or = document.getElementById("or");
-        var status = document.getElementById("status");
-        var copy = document.getElementById("copy");
+        var valid = VIBE_CODE_RE.test(code);
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        var open = $("open");
+        var input = $("code");
+        var status = $("status");
         if (!valid) {
-          document.getElementById("lead").textContent = "This invite link is incomplete or invalid.";
-          codeRow.hidden = true;
-          or.hidden = true;
+          $("lead").textContent = "This invite link is incomplete or invalid.";
+          $("codeRow").hidden = true;
+          $("or").hidden = true;
           status.textContent = "Please open the complete invite link.";
           return;
         }
@@ -200,7 +539,7 @@
         open.href = deepLink;
         open.hidden = false;
         status.textContent = "If Youtubify doesn't open on its own, click the button.";
-        copy.addEventListener("click", function () {
+        $("copy").addEventListener("click", function () {
           if (navigator.clipboard) {
             navigator.clipboard.writeText(code).then(
               function () {
@@ -217,6 +556,443 @@
         setTimeout(function () {
           window.location.href = deepLink;
         }, 50);
+
+        // ---- Web guest: joins like the app's guest, but only sends `add` commands ----
+        if (typeof RTCPeerConnection !== "function" || typeof WebSocket !== "function") return;
+
+        var SIGNAL_URL = "wss://signaling.youtubify.dev";
+        var STUN = { urls: "stun:stun.l.google.com:19302" };
+        var CONNECT_TIMEOUT_MS = 25000;
+        var PEER_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+        var parts = code.split(".");
+        var roomId = parts[0];
+        var secret = parts[1];
+        var fingerprint = parts[2];
+
+        var ws = null;
+        var pc = null;
+        var dc = null;
+        var hostId = "";
+        var turn = null;
+        var gen = 0;
+        var pendingIce = [];
+        var connected = false;
+        var timer = null;
+        var current = "";
+        var items = [];
+        var offset = 0;
+        var hostState = null;
+        var clockOffset = 0;
+        var bestRtt = Infinity;
+        var pingTimer = null;
+        var dragging = false;
+        var PLAY_PATH = "M4 2.5v11l9-5.5-9-5.5Z";
+        var PAUSE_PATH = "M4 2h3v12H4V2Zm5 0h3v12H9V2Z";
+
+        var guestStatus = $("guestStatus");
+        function say(text, isError) {
+          guestStatus.textContent = text;
+          guestStatus.classList.toggle("error", !!isError);
+        }
+        function show(view) {
+          $("joinForm").hidden = view !== "join";
+          $("room").hidden = view !== "room";
+          $("ended").hidden = view !== "ended";
+        }
+        function isRecord(value) {
+          return typeof value === "object" && value !== null && !Array.isArray(value);
+        }
+        function parseGen(value) {
+          return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 1000000 ? value : null;
+        }
+
+        $("web").hidden = false;
+        $("web").addEventListener("click", function () {
+          $("handoff").hidden = true;
+          $("guest").hidden = false;
+          show("join");
+          say("");
+          $("name").focus();
+        });
+        $("back").addEventListener("click", function () {
+          $("guest").hidden = true;
+          $("handoff").hidden = false;
+        });
+        $("again").addEventListener("click", function () {
+          show("join");
+          say("");
+        });
+        $("joinForm").addEventListener("submit", function (event) {
+          event.preventDefault();
+          join($("name").value.trim() || "Guest");
+        });
+        $("leave").addEventListener("click", function () {
+          end("You left the Vibe.", false);
+        });
+
+        function sendRelay(data) {
+          if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ to: hostId, data: data }));
+        }
+
+        function closeAll() {
+          clearTimeout(timer);
+          clearInterval(pingTimer);
+          var socket = ws;
+          ws = null;
+          if (socket) socket.close();
+          var channel = dc;
+          dc = null;
+          if (channel) channel.close();
+          var connection = pc;
+          pc = null;
+          if (connection) connection.close();
+          connected = false;
+          pendingIce = [];
+        }
+
+        function end(text, isError) {
+          closeAll();
+          show("ended");
+          say(text, isError !== false);
+        }
+
+        function join(name) {
+          closeAll();
+          hostId = "";
+          turn = null;
+          gen = 0;
+          show("none");
+          say("Connecting to the Vibe…");
+          timer = setTimeout(function () {
+            end("Couldn't connect. Your network may be blocking direct connections.");
+          }, CONNECT_TIMEOUT_MS);
+          var socket = new WebSocket(SIGNAL_URL + "/" + encodeURIComponent(roomId) + "?role=guest");
+          ws = socket;
+          socket.onmessage = function (event) {
+            if (ws === socket && typeof event.data === "string") onRelay(event.data, name);
+          };
+          socket.onclose = function (event) {
+            if (ws !== socket) return;
+            ws = null;
+            if (connected) return;
+            if (event.code === 1008) end("This Vibe is full or no longer available.");
+            else if (event.reason === "waiting expired") end("The invite link has expired. The host can't be reached.");
+            else if (event.reason === "host left") end("The host ended the Vibe.", false);
+            else end("Can't reach the Vibe server. Check your internet connection.");
+          };
+        }
+
+        function onRelay(raw, name) {
+          var value;
+          try {
+            value = JSON.parse(raw);
+          } catch (e) {
+            return;
+          }
+          if (!isRecord(value)) return;
+          if (typeof value.relay === "string") {
+            if (value.relay === "turn" && Array.isArray(value.urls) && value.urls.length <= 4 && value.urls.every(function (u) { return typeof u === "string" && /^turns?:\S{1,200}$/.test(u); }) && typeof value.username === "string" && typeof value.credential === "string") {
+              turn = { urls: value.urls, username: value.username, credential: value.credential };
+            } else if (value.relay === "host" && typeof value.id === "string" && PEER_ID_RE.test(value.id) && value.id !== hostId) {
+              hostId = value.id;
+              if (pc) pc.close();
+              pc = null;
+              gen = 0;
+              sendRelay({ type: "join" });
+            } else if (value.relay === "host-left" && !connected) {
+              end("The host ended the Vibe.", false);
+            }
+            return;
+          }
+          if (value.from !== hostId || !isRecord(value.data)) return;
+          var data = value.data;
+          var dataGen = parseGen(data.gen);
+          if (dataGen === null || dataGen < gen) return;
+
+          if (data.type === "offer" && isRecord(data.sdp) && data.sdp.type === "offer" && typeof data.sdp.sdp === "string") {
+            if (connected || (dataGen === gen && pc)) return;
+            // Anyone who knows the link can sit in its relay room as "host"; only the real host has this certificate
+            if (sdpFingerprintToken(data.sdp.sdp) !== fingerprint) {
+              end("Couldn't verify the host. Ask the host for a new invite link.");
+              return;
+            }
+            if (pc) pc.close();
+            gen = dataGen;
+            answer({ type: "offer", sdp: data.sdp.sdp }, name);
+          } else if (data.type === "ice" && isRecord(data.candidate) && typeof data.candidate.candidate === "string") {
+            var candidate = { candidate: data.candidate.candidate };
+            if (typeof data.candidate.sdpMid === "string") candidate.sdpMid = data.candidate.sdpMid;
+            if (typeof data.candidate.sdpMLineIndex === "number") candidate.sdpMLineIndex = data.candidate.sdpMLineIndex;
+            if (typeof data.candidate.usernameFragment === "string") candidate.usernameFragment = data.candidate.usernameFragment;
+            if (pc && pc.remoteDescription && dataGen === gen) pc.addIceCandidate(candidate).catch(function () {});
+            else pendingIce.push({ gen: dataGen, candidate: candidate });
+          }
+        }
+
+        function answer(offer, name) {
+          var myGen = gen;
+          var connection = new RTCPeerConnection({ iceServers: turn ? [STUN, turn] : [STUN] });
+          pc = connection;
+          connection.onicecandidate = function (event) {
+            if (pc === connection && event.candidate) sendRelay({ type: "ice", candidate: event.candidate.toJSON(), gen: myGen });
+          };
+          connection.onconnectionstatechange = function () {
+            if (pc === connection && connection.connectionState === "failed") end("The Vibe connection failed. Your network may be blocking direct connections.");
+          };
+          connection.ondatachannel = function (event) {
+            if (pc === connection) setupChannel(event.channel, name);
+          };
+          connection
+            .setRemoteDescription(offer)
+            .then(function () {
+              var pending = pendingIce;
+              pendingIce = [];
+              pending.forEach(function (item) {
+                if (item.gen === myGen) connection.addIceCandidate(item.candidate).catch(function () {});
+              });
+              return connection.createAnswer();
+            })
+            .then(function (description) {
+              return connection.setLocalDescription(description);
+            })
+            .then(function () {
+              if (pc === connection) sendRelay({ type: "answer", sdp: connection.localDescription.toJSON(), gen: myGen });
+            })
+            .catch(function () {
+              if (pc === connection) end("Couldn't connect.");
+            });
+        }
+
+        function setupChannel(channel, name) {
+          dc = channel;
+          channel.onopen = function () {
+            if (dc === channel) channel.send(JSON.stringify({ t: "hello", secret: secret, name: name }));
+          };
+          channel.onmessage = function (event) {
+            if (dc === channel && typeof event.data === "string") onHost(event.data);
+          };
+          channel.onclose = function () {
+            if (dc === channel) end("The Vibe connection was lost.");
+          };
+        }
+
+        function onHost(raw) {
+          var message;
+          try {
+            message = JSON.parse(raw);
+          } catch (e) {
+            return;
+          }
+          if (!isRecord(message)) return;
+          if (message.t === "welcome") {
+            if (connected) return;
+            connected = true;
+            clearTimeout(timer);
+            // Signaling is no longer needed once the DataChannel is up
+            var socket = ws;
+            ws = null;
+            if (socket) socket.close();
+            show("room");
+            say("");
+            current = "";
+            items = [];
+            offset = 0;
+            hostState = null;
+            clockOffset = 0;
+            bestRtt = Infinity;
+            render();
+            ping();
+            pingTimer = setInterval(ping, 30000);
+            $("people").textContent = typeof message.name === "string" ? "Host: " + message.name.slice(0, 40) : "";
+            $("link").focus();
+            return;
+          }
+          if (message.t === "bye") {
+            if (message.reason === "full") end("This Vibe is full.");
+            else end(message.reason === "kicked" ? "You were removed from the Vibe." : "The host ended the Vibe.", false);
+            return;
+          }
+          if (!connected) return;
+          if (message.t === "peers" && Array.isArray(message.names)) {
+            var names = message.names.filter(function (n) {
+              return typeof n === "string";
+            });
+            $("people").textContent = "In this Vibe: " + names.slice(0, 10).map(function (n) { return n.slice(0, 40); }).join(", ");
+          } else if (message.t === "queue" && Array.isArray(message.items) && Number.isInteger(message.offset) && message.offset >= 0) {
+            // Commands name absolute queue indexes: offset + position in this list
+            offset = message.offset;
+            items = message.items.filter(function (item) {
+              return isRecord(item) && typeof item.videoId === "string" && typeof item.title === "string" && typeof item.author === "string";
+            }).slice(0, 101);
+            render();
+          } else if (message.t === "state" && typeof message.videoId === "string" && typeof message.playing === "boolean" && Number.isFinite(message.progress) && Number.isFinite(message.at)) {
+            hostState = { playing: message.playing, progress: message.progress, at: message.at };
+            current = message.videoId;
+            render();
+          } else if (message.t === "pong" && Number.isFinite(message.t0) && Number.isFinite(message.at)) {
+            var rtt = Date.now() - message.t0;
+            // Same rule as the app: keep the most precise sample, but follow a nearly as good newer one
+            if (rtt >= 0 && rtt <= 10000 && rtt <= bestRtt + 50) {
+              clockOffset = message.at - (message.t0 + rtt / 2);
+              bestRtt = Math.min(bestRtt, rtt);
+            }
+          }
+        }
+
+        function songRow(element, item) {
+          element.replaceChildren();
+          var art;
+          if (isThumbUrl(item.thumb)) {
+            art = document.createElement("img");
+            art.src = item.thumb;
+            art.alt = "";
+          } else {
+            art = document.createElement("span");
+            art.className = "art";
+          }
+          var text = document.createElement("div");
+          var title = document.createElement("strong");
+          title.textContent = item.title.slice(0, 300);
+          var author = document.createElement("span");
+          author.textContent = item.author.slice(0, 300);
+          text.append(title, author);
+          element.append(art, text);
+        }
+
+        function render() {
+          // The host's queue starts at its current song
+          var playing = items.length && (!current || items[0].videoId === current) ? items[0] : null;
+          var now = $("now");
+          if (playing) songRow(now, playing);
+          else {
+            now.replaceChildren();
+            var none = document.createElement("p");
+            none.className = "muted";
+            none.textContent = "Nothing is playing right now.";
+            now.append(none);
+          }
+          var list = $("queue");
+          list.replaceChildren();
+          var first = playing ? 1 : 0;
+          var upNext = items.slice(first);
+          upNext.forEach(function (item, n) {
+            var li = document.createElement("li");
+            li.className = "song";
+            songRow(li, item);
+            var index = offset + first + n;
+            var top = offset + first;
+            var actions = document.createElement("span");
+            actions.className = "actions";
+            actions.append(
+              iconButton("Play now", "M4 2.5v11l9-5.5-9-5.5Z", false, function () {
+                send({ t: "cmd", cmd: "playIndex", index: index, videoId: item.videoId });
+              }),
+              iconButton("Play next", "M8 3 3 9h3v4h4V9h3L8 3Z", index === top, function () {
+                send({ t: "cmd", cmd: "move", index: index, to: top, videoId: item.videoId });
+              }),
+              iconButton("Move down", "M8 13 3 7h3V3h4v4h3l-5 6Z", n === upNext.length - 1, function () {
+                send({ t: "cmd", cmd: "move", index: index, to: index + 1, videoId: item.videoId });
+              }),
+              iconButton("Remove", "M4.3 3.2 8 6.9l3.7-3.7 1.1 1.1L9.1 8l3.7 3.7-1.1 1.1L8 9.1l-3.7 3.7-1.1-1.1L6.9 8 3.2 4.3l1.1-1.1Z", false, function () {
+                send({ t: "cmd", cmd: "remove", index: index, videoId: item.videoId });
+              })
+            );
+            li.append(actions);
+            list.append(li);
+          });
+          $("clear").hidden = !upNext.length;
+          $("playIcon").setAttribute("d", hostState && hostState.playing ? PAUSE_PATH : PLAY_PATH);
+          $("position").max = String(playing ? parseDuration(playing.duration) : 0);
+          tick();
+          if (!upNext.length) {
+            var empty = document.createElement("li");
+            empty.className = "muted";
+            empty.textContent = "The queue is empty. Add a song!";
+            list.append(empty);
+          }
+        }
+
+        function addLink(next) {
+          var target = parseSongLink($("link").value);
+          if (!target) {
+            say("Paste a link to a song or playlist from YouTube or YouTube Music.", true);
+            return;
+          }
+          var command = { t: "cmd", cmd: "add", next: next };
+          if (target.videoId) command.videoId = target.videoId;
+          else command.playlistId = target.playlistId;
+          if (!send(command)) return;
+          $("link").value = "";
+          say(next ? "Sent – it plays next." : "Sent – it shows up in the queue in a moment.");
+        }
+        function send(command) {
+          if (!dc || dc.readyState !== "open") {
+            say("The Vibe connection was lost.", true);
+            return false;
+          }
+          dc.send(JSON.stringify(command));
+          return true;
+        }
+
+        function ping() {
+          if (connected) send({ t: "ping", t0: Date.now() });
+        }
+
+        function iconButton(label, path, disabled, onClick) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "icon";
+          button.title = label;
+          button.setAttribute("aria-label", label);
+          button.disabled = disabled;
+          button.innerHTML = '<svg viewBox="0 0 16 16"><path d="' + path + '"/></svg>';
+          button.addEventListener("click", onClick);
+          return button;
+        }
+
+        // The host's position now, on the host's clock
+        function hostProgress() {
+          if (!hostState) return 0;
+          if (!hostState.playing) return hostState.progress;
+          return hostState.progress + Math.max(0, Date.now() + clockOffset - hostState.at) / 1000;
+        }
+
+        function tick() {
+          var max = Number($("position").max);
+          var at = Math.min(hostProgress(), max || Infinity);
+          $("total").textContent = formatTime(max);
+          if (dragging) return;
+          $("position").value = String(at);
+          $("elapsed").textContent = formatTime(at);
+        }
+        setInterval(function () {
+          if (connected) tick();
+        }, 500);
+
+        ["playPause", "next", "previous", "shuffle", "clear"].forEach(function (cmd) {
+          $(cmd).addEventListener("click", function () {
+            send({ t: "cmd", cmd: cmd });
+          });
+        });
+        var position = $("position");
+        position.addEventListener("input", function () {
+          dragging = true;
+          $("elapsed").textContent = formatTime(Number(position.value));
+        });
+        position.addEventListener("change", function () {
+          dragging = false;
+          var max = Number(position.max);
+          // The host only accepts a position within the song it is playing
+          if (max > 0) send({ t: "cmd", cmd: "seek", to: Math.min(Number(position.value), max) });
+        });
+
+        $("addForm").addEventListener("submit", function (event) {
+          event.preventDefault();
+          addLink(false);
+        });
+        $("addNext").addEventListener("click", function () {
+          addLink(true);
+        });
       })();
     </script>
   </body>

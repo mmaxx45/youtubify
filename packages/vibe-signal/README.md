@@ -43,6 +43,16 @@ host. The host may send to any current guest id; unknown targets are dropped. Ev
 from another client is wrapped as `{ "from": "<id>", "data": <message> }`, so a client can never
 forge a top-level `relay` message.
 
+## Web guest
+
+`public/vibe/index.html` is the invite page. Besides handing the link to the app, it can join the
+Vibe from any browser ("Join from your browser"): it connects like the app's guest and checks the host's
+certificate fingerprint from the link. It plays no music. It shows the host's song, position and queue, and sends the
+same commands as the app's guest: play/pause, previous/next, seek, shuffle, play / move / remove a queue
+song, clear the queue, and add YouTube or YouTube Music song and playlist links (to the queue or to
+play next). The host app needs no change; everything stays in this one file, so Caddy's rewrite of
+`/vibe/*` to `index.html` keeps working. `link.test.mjs` tests its link and fingerprint helpers.
+
 ## Run locally
 
 ```sh
