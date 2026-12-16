@@ -18,6 +18,9 @@ const link = computed(() => vibeInviteLink.value);
 const isHost = computed(() => vibe.role === "host");
 
 function start() {
+  // A leftover invite would otherwise reappear as the main action once this Vibe ends
+  invited.value = false;
+  joinInput.value = "";
   clearVibeError();
   void startHostVibe();
 }
@@ -76,17 +79,26 @@ function onClose() {
       </p>
 
       <template v-if="vibe.role === null">
-        <p v-if="invited" class="status">You've been invited to a Vibe.</p>
-        <p class="intro">Listen to music together. Everyone in the Vibe sees your account name. Only the host sees your IP address.</p>
-        <button class="primary" @click="start">Start a Vibe</button>
-        <div class="divider"><span>or</span></div>
-        <form class="join" @submit.prevent="submitJoin">
-          <label for="ytf-vibe-link">Paste an invite link</label>
-          <div class="join-row">
-            <input id="ytf-vibe-link" v-model="joinInput" type="text" placeholder="https://youtubify.dev/vibe#… or youtubify://vibe/…" spellcheck="false" />
-            <button class="secondary" type="submit" :disabled="!joinInput.trim()">Join</button>
-          </div>
-        </form>
+        <template v-if="invited">
+          <p class="status">You've been invited to a Vibe.</p>
+          <p class="intro">Listen to music together. Everyone in the Vibe sees your account name. Only the host sees your IP address.</p>
+          <button class="primary" type="button" autofocus @click="submitJoin">Join Vibe</button>
+          <div class="divider"><span>or</span></div>
+          <button class="ghost full" type="button" @click="start">Start your own Vibe</button>
+          <button class="link" type="button" @click="invited = false">Use a different link</button>
+        </template>
+        <template v-else>
+          <p class="intro">Listen to music together. Everyone in the Vibe sees your account name. Only the host sees your IP address.</p>
+          <button class="primary" @click="start">Start a Vibe</button>
+          <div class="divider"><span>or</span></div>
+          <form class="join" @submit.prevent="submitJoin">
+            <label for="ytf-vibe-link">Paste an invite link</label>
+            <div class="join-row">
+              <input id="ytf-vibe-link" v-model="joinInput" type="text" placeholder="https://youtubify.dev/vibe#… or youtubify://vibe/…" spellcheck="false" />
+              <button class="secondary" type="submit" :disabled="!joinInput.trim()">Join</button>
+            </div>
+          </form>
+        </template>
       </template>
 
       <template v-else-if="isHost">
@@ -236,6 +248,25 @@ label {
 .ghost:hover {
   border-color: var(--text-base);
   transform: scale(1.04);
+}
+
+.full {
+  width: 100%;
+}
+
+.link {
+  display: block;
+  margin: 12px auto 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--text-subdued);
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.link:hover {
+  color: #fff;
 }
 
 .danger {
