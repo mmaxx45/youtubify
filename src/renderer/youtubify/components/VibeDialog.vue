@@ -18,6 +18,9 @@ const link = computed(() => vibeInviteLink.value);
 const isHost = computed(() => vibe.role === "host");
 
 function start() {
+  // A leftover invite would otherwise reappear as the main action once this Vibe ends
+  invited.value = false;
+  joinInput.value = "";
   clearVibeError();
   void startHostVibe();
 }
@@ -79,9 +82,10 @@ function onClose() {
         <template v-if="invited">
           <p class="status">You've been invited to a Vibe.</p>
           <p class="intro">Listen to music together. Everyone in the Vibe sees your account name. Only the host sees your IP address.</p>
-          <button class="primary" type="button" :disabled="!joinInput.trim()" @click="submitJoin">Join Vibe</button>
+          <button class="primary" type="button" autofocus @click="submitJoin">Join Vibe</button>
           <div class="divider"><span>or</span></div>
           <button class="ghost full" type="button" @click="start">Start your own Vibe</button>
+          <button class="link" type="button" @click="invited = false">Use a different link</button>
         </template>
         <template v-else>
           <p class="intro">Listen to music together. Everyone in the Vibe sees your account name. Only the host sees your IP address.</p>
@@ -217,14 +221,9 @@ label {
   color: #000;
 }
 
-.primary:hover:not(:disabled) {
+.primary:hover {
   background: #3be477;
   transform: scale(1.02);
-}
-
-.primary:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .secondary {
@@ -253,6 +252,21 @@ label {
 
 .full {
   width: 100%;
+}
+
+.link {
+  display: block;
+  margin: 12px auto 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--text-subdued);
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.link:hover {
+  color: #fff;
 }
 
 .danger {
