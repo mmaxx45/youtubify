@@ -553,11 +553,15 @@
             input.select();
           }
         });
-        setTimeout(function () {
-          window.location.href = deepLink;
-        }, 50);
+        // shortcut: Firefox replaces this page with an error page when the app isn't installed, which would hide
+        // the browser option, so Firefox users click the button instead; drop this if Firefox ever stays on the page
+        if (!/firefox\//i.test(navigator.userAgent)) {
+          setTimeout(function () {
+            window.location.href = deepLink;
+          }, 50);
+        }
 
-        // ---- Web guest: joins like the app's guest, but only sends `add` commands ----
+        // ---- Web guest: joins like the app's guest; plays nothing, but sends the app guest's commands ----
         if (typeof RTCPeerConnection !== "function" || typeof WebSocket !== "function") return;
 
         var SIGNAL_URL = "wss://signaling.youtubify.dev";
@@ -581,6 +585,7 @@
         var current = "";
         var items = [];
         var offset = 0;
+        var queueIndex = 0;
         var hostState = null;
         var clockOffset = 0;
         var bestRtt = Infinity;
@@ -640,14 +645,18 @@
           var socket = ws;
           ws = null;
           if (socket) socket.close();
+          dropPeer();
+          connected = false;
+          pendingIce = [];
+        }
+
+        function dropPeer() {
           var channel = dc;
           dc = null;
           if (channel) channel.close();
           var connection = pc;
           pc = null;
           if (connection) connection.close();
-          connected = false;
-          pendingIce = [];
         }
 
         function end(text, isError) {
@@ -662,10 +671,7 @@
           turn = null;
           gen = 0;
           show("none");
-          say("Connecting to the Vibe…");
-          timer = setTimeout(function () {
-            end("Couldn't connect. Your network may be blocking direct connections.");
-          }, CONNECT_TIMEOUT_MS);
+          say("Waiting for the host…");
           var socket = new WebSocket(SIGNAL_URL + "/" + encodeURIComponent(roomId) + "?role=guest");
           ws = socket;
           socket.onmessage = function (event) {
@@ -695,9 +701,14 @@
               turn = { urls: value.urls, username: value.username, credential: value.credential };
             } else if (value.relay === "host" && typeof value.id === "string" && PEER_ID_RE.test(value.id) && value.id !== hostId) {
               hostId = value.id;
-              if (pc) pc.close();
-              pc = null;
+              dropPeer();
               gen = 0;
+              // Like the app, the connect timeout only runs once there is a host to connect to
+              clearTimeout(timer);
+              timer = setTimeout(function () {
+                end("Couldn't connect. Your network may be blocking direct connections.");
+              }, CONNECT_TIMEOUT_MS);
+              say("Connecting to the Vibe…");
               sendRelay({ type: "join" });
             } else if (value.relay === "host-left" && !connected) {
               end("The host ended the Vibe.", false);
@@ -716,7 +727,7 @@
               end("Couldn't verify the host. Ask the host for a new invite link.");
               return;
             }
-            if (pc) pc.close();
+            dropPeer();
             gen = dataGen;
             answer({ type: "offer", sdp: data.sdp.sdp }, name);
           } else if (data.type === "ice" && isRecord(data.candidate) && typeof data.candidate.candidate === "string") {
@@ -797,6 +808,7 @@
             current = "";
             items = [];
             offset = 0;
+            queueIndex = 0;
             hostState = null;
             clockOffset = 0;
             bestRtt = Infinity;
@@ -804,7 +816,6 @@
             ping();
             pingTimer = setInterval(ping, 30000);
             $("people").textContent = typeof message.name === "string" ? "Host: " + message.name.slice(0, 40) : "";
-            $("link").focus();
             return;
           }
           if (message.t === "bye") {
@@ -818,17 +829,21 @@
               return typeof n === "string";
             });
             $("people").textContent = "In this Vibe: " + names.slice(0, 10).map(function (n) { return n.slice(0, 40); }).join(", ");
-          } else if (message.t === "queue" && Array.isArray(message.items) && Number.isInteger(message.offset) && message.offset >= 0) {
-            // Commands name absolute queue indexes: offset + position in this list
+          } else if (message.t === "queue" && Array.isArray(message.items) && Number.isInteger(message.offset) && Number.isInteger(message.index) && message.offset >= 0 && message.index >= message.offset) {
+            // Commands name absolute queue indexes: offset + position in this list; index is the current song
             offset = message.offset;
+            queueIndex = message.index;
             items = message.items.filter(function (item) {
               return isRecord(item) && typeof item.videoId === "string" && typeof item.title === "string" && typeof item.author === "string";
             }).slice(0, 101);
             render();
           } else if (message.t === "state" && typeof message.videoId === "string" && typeof message.playing === "boolean" && Number.isFinite(message.progress) && Number.isFinite(message.at)) {
             hostState = { playing: message.playing, progress: message.progress, at: message.at };
-            current = message.videoId;
-            render();
+            // The heartbeat must not rebuild the queue list: a rebuild between press and release loses the click
+            if (message.videoId !== current) {
+              current = message.videoId;
+              render();
+            } else renderPlayer();
           } else if (message.t === "pong" && Number.isFinite(message.t0) && Number.isFinite(message.at)) {
             var rtt = Date.now() - message.t0;
             // Same rule as the app: keep the most precise sample, but follow a nearly as good newer one
@@ -860,8 +875,9 @@
         }
 
         function render() {
-          // The host's queue starts at its current song
-          var playing = items.length && (!current || items[0].videoId === current) ? items[0] : null;
+          var cur = queueIndex - offset;
+          var top = queueIndex + 1;
+          var playing = items[cur] && (!current || items[cur].videoId === current) ? items[cur] : null;
           var now = $("now");
           if (playing) songRow(now, playing);
           else {
@@ -873,14 +889,12 @@
           }
           var list = $("queue");
           list.replaceChildren();
-          var first = playing ? 1 : 0;
-          var upNext = items.slice(first);
+          var upNext = items.slice(cur + 1);
           upNext.forEach(function (item, n) {
             var li = document.createElement("li");
             li.className = "song";
             songRow(li, item);
-            var index = offset + first + n;
-            var top = offset + first;
+            var index = top + n;
             var actions = document.createElement("span");
             actions.className = "actions";
             actions.append(
@@ -901,15 +915,19 @@
             list.append(li);
           });
           $("clear").hidden = !upNext.length;
-          $("playIcon").setAttribute("d", hostState && hostState.playing ? PAUSE_PATH : PLAY_PATH);
           $("position").max = String(playing ? parseDuration(playing.duration) : 0);
-          tick();
+          renderPlayer();
           if (!upNext.length) {
             var empty = document.createElement("li");
             empty.className = "muted";
             empty.textContent = "The queue is empty. Add a song!";
             list.append(empty);
           }
+        }
+
+        function renderPlayer() {
+          $("playIcon").setAttribute("d", hostState && hostState.playing ? PAUSE_PATH : PLAY_PATH);
+          tick();
         }
 
         function addLink(next) {
@@ -982,8 +1000,8 @@
         position.addEventListener("change", function () {
           dragging = false;
           var max = Number(position.max);
-          // The host only accepts a position within the song it is playing
-          if (max > 0) send({ t: "cmd", cmd: "seek", to: Math.min(Number(position.value), max) });
+          // The host only accepts a position within its song; the label's length is rounded, so stay a second short
+          if (max > 1) send({ t: "cmd", cmd: "seek", to: Math.min(Number(position.value), max - 1) });
         });
 
         $("addForm").addEventListener("submit", function (event) {
